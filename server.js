@@ -766,7 +766,10 @@ route('POST', '/api/tasks/:id/comments', async ({ req, params, user }) => {
   db.prepare('INSERT INTO comments (id, task_id, user_id, body, created_at, attachment_id, pin_x, pin_y, resolved) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)')
     .run(id, t.id, user.id, body, now(), attachmentId, px, py);
   const users = db.prepare('SELECT id, name FROM users WHERE active = 1').all();
-  const mentioned = users.filter((u) => body.toLowerCase().includes('@' + u.name.toLowerCase().split(' ')[0])).map((u) => u.id);
+  // Sem diferenciar acento nem maiúscula: "@agata" menciona a Ágata
+  const flat = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const flatBody = flat(body);
+  const mentioned = users.filter((u) => { const f = flat(u.name).split(' ')[0]; return f && new RegExp('@' + f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'u').test(flatBody); }).map((u) => u.id);
   notify(mentioned, user.id, t.id, 'mention', `mencionou você em "${t.title}"`);
   notify(watchersOf(t.id).filter((u) => !mentioned.includes(u)), user.id, t.id, 'comment', `comentou em "${t.title}"`);
   watch(t.id, user.id);

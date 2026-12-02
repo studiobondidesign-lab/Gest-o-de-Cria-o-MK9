@@ -5,6 +5,7 @@ import {
   pickStatus, pickPriority, pickAssignees, pickTags, taskMenu, loadTasks, renderContent, renderSidebar, isDone,
   fmtMinutes, parseDuration, elapsed, loadBootstrap,
 } from './app.js';
+import { bindMentions, closeMentions } from './mention.js';
 
 let state = null; // { id, data, overlay }
 
@@ -61,6 +62,7 @@ export function closeTask(updateHash = true) {
   if (!state) return;
   const a = document.activeElement;
   if (a && state.overlay.contains(a)) a.blur(); // dispara salvamentos pendentes
+  closeMentions();
   const ov = state.overlay, opener = state.opener;
   if (opener?.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
   ov.classList.add('leaving');
@@ -138,13 +140,10 @@ function activityBase(a) {
 }
 
 function commentBody(text) {
-  let html = esc(text);
-  for (const u of S.users) {
-    const first = u.name.split(' ')[0];
-    if (!first) continue;
-    const re = new RegExp('@' + first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
-    html = html.replace(re, (m) => `<span class="mention">${m}</span>`);
-  }
+  // Destaca @nome sem diferenciar acento nem maiúscula ("@agata" vale para Ágata)
+  const flat = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const names = new Set(S.users.map((u) => flat(u.name.trim().split(/\s+/)[0])).filter(Boolean));
+  const html = esc(text).replace(/(^|[\s(])@([\p{L}\p{N}._-]+)/gu, (m, pre, name) => (names.has(flat(name)) ? `${pre}<span class="mention">@${name}</span>` : m));
   return html.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" style="text-decoration:underline">$1</a>');
 }
 
@@ -164,6 +163,7 @@ function render() {
   const atBottom = !feedEl || feedEl.scrollHeight - feedEl.scrollTop - feedEl.clientHeight < 40;
   const mainScroll = state.overlay.scrollTop;
   const draft = modal.querySelector('[data-comment]')?.value || '';
+  closeMentions();
 
   modal.innerHTML = `
     <div class="modal-head">
@@ -270,7 +270,7 @@ function render() {
                 <div class="txt" data-c-body="${f.c.id}">${commentBody(f.c.body)}</div></div></div>`).join('')}
         </div>
         <div class="composer">
-          <textarea class="textarea" data-comment aria-label="Novo comentário" placeholder="Escreva um comentário… use @nome para mencionar">${esc(draft)}</textarea>
+          <textarea class="textarea" data-comment aria-label="Novo comentário" placeholder="Escreva um comentário… digite @ para mencionar alguém">${esc(draft)}</textarea>
           <div class="composer-actions"><span class="caption faint"><span class="pointer-only">Ctrl + Enter para enviar</span></span><button class="btn btn-primary btn-sm" data-t="send">Comentar</button></div>
         </div>
       </aside>
@@ -402,6 +402,7 @@ function openProof(attId, focusId) {
       await refreshTask(); draw();
     } catch (ex) { fail(ex); }
   };
+  bindMentions(wrap, mentionGroups);
   wrap.addEventListener('submit', (e) => { e.preventDefault(); submitPin(e.target); });
   wrap.addEventListener('keydown', (e) => {
     if (e.target.matches('[data-pin-form] textarea') && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitPin(e.target.form); }
@@ -428,7 +429,30 @@ async function sendComment(ta) {
   catch (e) { ta.value = body; fail(e); }
 }
 
+// Quem sugerir ao digitar @: primeiro quem já está nesta tarefa, depois quem trabalha na mesma lista, depois o resto da equipe
+function mentionGroups() {
+  if (!state?.data) return [];
+  const { task: t, list, watchers, comments } = state.data;
+  const active = S.users.filter((u) => u.active !== 0 && u.id !== S.me.id);
+  const byId = new Map(active.map((u) => [u.id, u]));
+  const here = new Map();
+  const add = (id, hint) => { if (byId.has(id) && !here.has(id)) here.set(id, hint); };
+  t.assignees.forEach((id) => add(id, 'Responsável'));
+  add(t.created_by, 'Criou a tarefa');
+  [...comments].reverse().forEach((c) => add(c.user_id, 'Comentou'));
+  watchers.forEach((id) => add(id, 'Segue a tarefa'));
+  const inList = new Set();
+  for (const x of S.tasks) if (x.list_id === t.list_id) for (const id of x.assignees || []) if (byId.has(id) && !here.has(id)) inList.add(id);
+  const rest = active.filter((u) => !here.has(u.id) && !inList.has(u.id)).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  return [
+    { label: 'Nesta tarefa', people: [...here].map(([id, hint]) => ({ user: byId.get(id), hint })) },
+    { label: list ? `Em ${list.name}` : 'Na mesma lista', people: [...inList].map((id) => ({ user: byId.get(id) })) },
+    { label: here.size || inList.size ? 'Resto da equipe' : 'Equipe', people: rest.map((user) => ({ user })) },
+  ];
+}
+
 function bind(overlay) {
+  bindMentions(overlay, mentionGroups);
   overlay.addEventListener('click', async (e) => {
     if (!state?.data) return;
     const t = state.data.task;

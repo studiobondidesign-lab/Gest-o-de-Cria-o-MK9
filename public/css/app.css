@@ -888,3 +888,12 @@ button.status-pill:hover { background: color-mix(in srgb, var(--c) 28%, transpar
 @media (hover: none) and (max-width: 860px) {
   .modal .desc, .modal .textarea, .modal .input, .modal .date-input, .check-item .txt, .add-row input { font-size: 16px; }
 }
+
+/* ── Sugestão de pessoas ao digitar @ ── */
+.mention-pop { z-index: 90; min-width: 0; max-width: none; padding: 6px; overscroll-behavior: contain; transform-origin: bottom left; }
+.mention-pop[data-side="bottom"] { transform-origin: top left; }
+.mention-pop .menu-label:not(:first-child) { margin-top: 4px; border-top: 1px solid var(--hairline); padding-top: 10px; }
+.mention-pop .menu-item { cursor: pointer; min-height: 40px; }
+.mention-pop .menu-item .ellipsis { flex: 1; min-width: 0; }
+.mention-pop .menu-item .hint { flex: none; font-size: var(--text-caption); color: var(--text-faint); }
+@media (hover: none) { .mention-pop .menu-item { min-height: 44px; } }
