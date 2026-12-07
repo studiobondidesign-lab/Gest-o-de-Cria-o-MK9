@@ -4,6 +4,7 @@ import {
 } from './ui.js';
 import { parseQuick, parseTemplate, hasTemplate, templateText } from './quick.js';
 import { openTask, closeTask, refreshTask, currentTaskId, taskIsBusy } from './task.js';
+import { welcomeView, bindWelcome } from './welcome.js';
 
 // ---------- estado ----------
 export const S = {
@@ -214,7 +215,7 @@ export function pickTags(anchor, task, onDone) {
 }
 
 // ---------- roteamento ----------
-const ROUTE_NAMES = ['inicio', 'entrada', 'minhas', 'carga', 'membros', 'perfil', 'lista', 'espaco', 'pasta'];
+const ROUTE_NAMES = ['inicio', 'entrada', 'minhas', 'carga', 'membros', 'perfil', 'pecas', 'lista', 'espaco', 'pasta'];
 const VIEW_NAMES = ['lista', 'quadro', 'calendario', 'linha'];
 function parseHash() {
   const raw = location.hash.replace(/^#\/?/, '');
@@ -338,6 +339,7 @@ export function renderSidebar() {
       ${navItem('minhas', 'user', 'Minhas tarefas')}
       ${navItem('carga', 'chart', 'Carga da equipe')}
       ${navItem('membros', 'users', 'Equipe')}
+      ${navItem('pecas', 'image', 'Peças')}
     </nav>
     <div class="sidebar-scroll">
       ${favLists.length ? `<div class="sidebar-section"><div class="sidebar-section-head"><span class="eyebrow">Favoritos</span></div>
@@ -517,6 +519,7 @@ export function renderContent() {
   else if (r.name === 'membros') c.innerHTML = membersView();
   else if (r.name === 'carga') c.innerHTML = workloadView();
   else if (r.name === 'perfil') { c.innerHTML = profileView(); bindProfile(c); }
+  else if (r.name === 'pecas') { if (!c.querySelector('.welcome')) { c.innerHTML = welcomeView(S.users); bindWelcome(c, S.users); } return; }
   else if (r.view === 'quadro') c.innerHTML = boardView();
   else if (r.view === 'calendario') c.innerHTML = calendarView();
   else if (r.view === 'linha') { c.innerHTML = timelineView(); }
