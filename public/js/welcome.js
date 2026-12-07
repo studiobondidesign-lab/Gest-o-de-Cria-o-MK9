@@ -208,8 +208,7 @@ async function loadImage(src) {
 
 // ---------- layout da peça ----------
 const M = 96; // margem externa
-const BADGE = { w: 620, h: 900, r: 44, cx: 560, top: 650, tilt: -2.5 * Math.PI / 180 };
-const PHOTO = { x: 48, y: 196, w: 524, h: 420, r: 28 };
+const PHOTO = { x: M, y: 560, w: W - M * 2, h: 820, r: 40 };
 const coverScale = (fw, fh) => Math.max(fw / st.img.width, fh / st.img.height);
 
 function render(ctx) {
@@ -219,8 +218,7 @@ function render(ctx) {
   ctx.textBaseline = 'alphabetic';
   background(ctx, T);
   headline(ctx, T);
-  strap(ctx, T);
-  badge(ctx);
+  portrait(ctx, T);
   footer(ctx, T);
   ctx.restore();
 }
@@ -233,7 +231,7 @@ function background(ctx, T) {
   } else ctx.fillStyle = T.bg;
   ctx.fillRect(0, 0, W, H);
   // Luz de "hora azul" atrás do crachá
-  radial(ctx, BADGE.cx + 40, BADGE.top + 420, 980, T.glow);
+  radial(ctx, W / 2, PHOTO.y + PHOTO.h * 0.55, 1000, T.glow);
   radial(ctx, W + 80, -60, 760, T.glow2);
   grain(ctx);
 }
@@ -290,138 +288,90 @@ function rrect(ctx, x, y, w, h, r) {
 
 function headline(ctx, T) {
   // Selo pequeno + manchete em três linhas, peso 480 como pede o design system
-  ctx.fillStyle = T.dot; ctx.beginPath(); ctx.arc(M + 8, 210, 8, 0, Math.PI * 2); ctx.fill();
-  text(ctx, 'BOAS-VINDAS AO TIME', M + 30, 220, { weight: 480, size: 26, color: T.muted, track: 0.16 });
-  const size = 84, lh = 94, y0 = 322;
+  ctx.fillStyle = T.dot; ctx.beginPath(); ctx.arc(M + 8, 190, 8, 0, Math.PI * 2); ctx.fill();
+  text(ctx, 'BOAS-VINDAS AO TIME', M + 30, 200, { weight: 480, size: 26, color: T.muted, track: 0.16 });
+  const size = 84, lh = 94, y0 = 300;
   text(ctx, 'Nosso time', M, y0, { weight: 420, size, color: T.text, track: 0.005 });
   text(ctx, 'está cada vez', M, y0 + lh, { weight: 420, size, color: T.text, track: 0.005 });
   text(ctx, 'mais forte.', M, y0 + lh * 2, { weight: 600, size, color: T.text, track: 0.005 });
 }
 
 // Pontos do cordão: sai do alto à direita e desce até o prendedor do crachá
-const STRAP = { x0: 930, x1: 760, y1: BADGE.top - 70, w: 58 };
-function strap(ctx, T) {
-  const { x0, x1, y1, w } = STRAP;
-  const ang = Math.atan2(y1 + 40, x1 - x0); // direção do cordão
-  const len = Math.hypot(x1 - x0, y1 + 40);
+// Retrato: a foto é a protagonista, com nome, cargo e unidade logo abaixo
+function portrait(ctx, T) {
+  const { x, y, w, h, r } = PHOTO;
+  // Sombra suave para a foto flutuar sobre a luz do fundo
   ctx.save();
-  ctx.translate(x0, -40); ctx.rotate(ang);
-  // Sombra suave do cordão sobre o fundo
-  ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.filter = 'blur(14px)';
-  ctx.fillRect(0, -w / 2 + 14, len, w); ctx.filter = 'none';
-  const g = ctx.createLinearGradient(0, -w / 2, 0, w / 2);
-  g.addColorStop(0, shade(T.strap, 0.12)); g.addColorStop(0.5, T.strap); g.addColorStop(1, shade(T.strap, -0.18));
-  ctx.fillStyle = g; ctx.fillRect(0, -w / 2, len, w);
-  // Marca tecida no cordão
-  ctx.font = font(600, 22); spacing(ctx, 0.3, 22); ctx.fillStyle = T.strapInk; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  for (let x = 40; x < len - 120; x += 210) ctx.fillText('MK9', x, 1);
-  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-  ctx.textBaseline = 'alphabetic';
-  // Costura
-  ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.setLineDash([10, 8]); ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(0, -w / 2 + 6); ctx.lineTo(len, -w / 2 + 6); ctx.moveTo(0, w / 2 - 6); ctx.lineTo(len, w / 2 - 6); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.restore();
-}
-function shade(hex, amt) {
-  const n = parseInt(hex.slice(1), 16);
-  const f = (c) => Math.round(clamp(amt >= 0 ? c + (255 - c) * amt : c * (1 + amt), 0, 255));
-  return `rgb(${f(n >> 16)}, ${f((n >> 8) & 255)}, ${f(n & 255)})`;
-}
-
-function badge(ctx) {
-  const { w, h, r, cx, top, tilt } = BADGE;
-  const { x1, y1 } = STRAP;
-  ctx.save();
-  // Gira em torno do prendedor, como um crachá pendurado
-  ctx.translate(x1, y1); ctx.rotate(tilt); ctx.translate(-x1, -y1);
-  const x = cx - w / 2;
-
-  // Prendedor (metal escuro) ligando o cordão ao furo do crachá
-  const clipX = x1 - 36;
-  ctx.fillStyle = '#2d2d3b'; rrect(ctx, clipX, y1 - 30, 72, 64, 14); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 2; rrect(ctx, clipX + 1, y1 - 29, 70, 62, 13); ctx.stroke();
-  ctx.strokeStyle = '#3a3a4a'; ctx.lineWidth = 10; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(x1, y1 + 30); ctx.lineTo(x1, top + 34); ctx.stroke();
-
-  // Sombra projetada (o crachá flutua sobre a luz)
-  ctx.save();
-  ctx.shadowColor = 'rgba(5,5,12,0.55)'; ctx.shadowBlur = 90; ctx.shadowOffsetY = 40;
-  ctx.fillStyle = CARD.fill; rrect(ctx, x, top, w, h, r); ctx.fill();
+  ctx.shadowColor = 'rgba(5,5,12,0.5)'; ctx.shadowBlur = 80; ctx.shadowOffsetY = 32;
+  ctx.fillStyle = CARD.fill; rrect(ctx, x, y, w, h, r); ctx.fill();
   ctx.restore();
 
-  // Corpo: grafite com leve brilho no topo
   ctx.save();
-  rrect(ctx, x, top, w, h, r); ctx.clip();
-  ctx.fillStyle = CARD.fill; ctx.fillRect(x, top, w, h);
-  const sheen = ctx.createLinearGradient(x, top, x + w * 0.6, top + h * 0.5);
-  sheen.addColorStop(0, 'rgba(255,255,255,0.07)'); sheen.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = sheen; ctx.fillRect(x, top, w, h);
-  // Faixa cobalto discreta na base, assinatura do crachá
-  ctx.fillStyle = CARD.accent; ctx.fillRect(x, top + h - 14, w, 14);
-  ctx.restore();
-  ctx.strokeStyle = CARD.edge; ctx.lineWidth = 2; rrect(ctx, x + 1, top + 1, w - 2, h - 2, r - 1); ctx.stroke();
-
-  // Furo do prendedor
-  ctx.fillStyle = '#12121a'; rrect(ctx, x1 - 50, top + 22, 100, 22, 11); ctx.fill();
-
-  const px = x + PHOTO.x, py = top + PHOTO.y;
-  // Cabeçalho: marca + "no time desde"
-  text(ctx, 'MK9', px, top + 118, { weight: 600, size: 50, color: CARD.text, track: 0.04 });
-  text(ctx, 'TRADE MARKETING', px, top + 150, { weight: 480, size: 15, color: CARD.faint, track: 0.32 });
-  text(ctx, 'NO TIME DESDE', px + PHOTO.w, top + 112, { weight: 480, size: 15, color: CARD.faint, track: 0.2, align: 'right' });
-  text(ctx, sinceLabel(), px + PHOTO.w, top + 146, { weight: 480, size: 26, color: CARD.text, track: 0.02, align: 'right' });
-
-  // Foto
-  ctx.save();
-  rrect(ctx, px, py, PHOTO.w, PHOTO.h, PHOTO.r); ctx.clip();
+  rrect(ctx, x, y, w, h, r); ctx.clip();
   if (st.img) {
-    const s = coverScale(PHOTO.w, PHOTO.h) * st.zoom;
+    const s = coverScale(w, h) * st.zoom;
     const iw = st.img.width * s, ih = st.img.height * s;
+    const ix = x - (iw - w) * st.px, iy = y - (ih - h) * st.py;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(st.img, px - (iw - PHOTO.w) * st.px, py - (ih - PHOTO.h) * st.py, iw, ih);
+    ctx.drawImage(st.img, ix, iy, iw, ih);
+    // Vidro fosco atrás do selo "no time desde", como um material sobre a foto
+    const since = sinceLabel();
+    if (since) {
+      const label = `NO TIME DESDE ${since.toUpperCase()}`;
+      ctx.font = font(480, 22); spacing(ctx, 0.12, 22);
+      const tw = ctx.measureText(label).width;
+      if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+      const bx = x + 32, by = y + 32, bw = tw + 52, bh = 52;
+      ctx.save();
+      rrect(ctx, bx, by, bw, bh, bh / 2); ctx.clip();
+      ctx.filter = 'blur(18px)'; ctx.drawImage(st.img, ix, iy, iw, ih); ctx.filter = 'none';
+      ctx.fillStyle = 'rgba(23,23,33,0.52)'; ctx.fillRect(bx, by, bw, bh);
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.5; rrect(ctx, bx + 0.75, by + 0.75, bw - 1.5, bh - 1.5, bh / 2); ctx.stroke();
+      text(ctx, label, bx + 26, by + 34, { weight: 480, size: 22, color: '#ffffff', track: 0.12 });
+    }
   } else {
-    ctx.fillStyle = CARD.well; ctx.fillRect(px, py, PHOTO.w, PHOTO.h);
-    ctx.strokeStyle = 'rgba(237,237,243,0.28)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-    const ccx = px + PHOTO.w / 2, ccy = py + PHOTO.h / 2 - 30;
-    ctx.beginPath(); ctx.arc(ccx, ccy - 20, 46, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(ccx, ccy + 120, 92, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
-    text(ctx, 'Envie a foto', ccx, py + PHOTO.h - 56, { weight: 420, size: 24, color: CARD.faint, align: 'center' });
+    ctx.fillStyle = CARD.fill; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(237,237,243,0.26)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    const cx = x + w / 2, cy = y + h / 2 - 40;
+    ctx.beginPath(); ctx.arc(cx, cy - 30, 64, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy + 170, 128, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    text(ctx, 'Envie a foto', cx, y + h - 70, { weight: 420, size: 28, color: CARD.faint, align: 'center' });
   }
   ctx.restore();
-  ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 2; rrect(ctx, px + 1, py + 1, PHOTO.w - 2, PHOTO.h - 2, PHOTO.r - 1); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.10)'; ctx.lineWidth = 2; rrect(ctx, x + 1, y + 1, w - 2, h - 2, r - 1); ctx.stroke();
 
-  // Nome, cargo e unidade
+  // Nome grande, cargo e unidade
+  const has = (v) => !!v.trim();
   const name = (st.name.trim() || 'Seu nome').toUpperCase();
-  const ns = fitSize(ctx, name, 600, 76, PHOTO.w, 0.02, 36);
-  const nameY = py + PHOTO.h + 40 + ns * 0.78;
-  text(ctx, name, px, nameY, { weight: 600, size: ns, color: st.name.trim() ? CARD.text : CARD.faint, track: 0.02 });
+  const ns = fitSize(ctx, name, 600, 92, w, 0.02, 44);
+  const nameY = y + h + 44 + ns * 0.74;
+  text(ctx, name, x, nameY, { weight: 600, size: ns, color: has(st.name) ? T.text : T.faint, track: 0.02 });
 
-  // Cargo: cabe numa linha diminuindo a letra; se ainda for longo, quebra em duas
   const role = st.role.trim() || 'Cargo';
-  const roleColor = st.role.trim() ? CARD.muted : CARD.faint;
-  let rs = fitSize(ctx, role, 420, 30, PHOTO.w, 0, 24);
-  let lines = [role];
-  ctx.font = font(420, rs);
-  if (ctx.measureText(role).width > PHOTO.w) { rs = 24; lines = wrap(ctx, role, 420, rs, PHOTO.w).slice(0, 2); }
-  let y = nameY + 22 + rs;
-  for (const l of lines) { text(ctx, l, px, y, { weight: 420, size: rs, color: roleColor }); y += rs * 1.25; }
-
-  // Unidade em pílula, como as tags do app
-  const unit = st.unit.trim() || 'Unidade';
-  ctx.font = font(480, 22); spacing(ctx, 0.06, 22);
-  const tw = ctx.measureText(unit.toUpperCase()).width;
+  const unit = (st.unit.trim() || 'Unidade').toUpperCase();
+  ctx.font = font(480, 22); spacing(ctx, 0.08, 22);
+  const uw = ctx.measureText(unit).width + 74;
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-  const pillH = 48, pillY = Math.min(y - rs * 0.25 + 18, top + h - 14 - 28 - pillH), pillW = tw + 30 + 40;
-  ctx.strokeStyle = 'rgba(226,227,237,0.22)'; ctx.lineWidth = 2; rrect(ctx, px, pillY, pillW, pillH, pillH / 2); ctx.stroke();
-  pin(ctx, px + 26, pillY + pillH / 2, CARD.accent);
-  text(ctx, unit.toUpperCase(), px + 46, pillY + 32, { weight: 480, size: 22, color: st.unit.trim() ? CARD.text : CARD.faint, track: 0.06 });
-  ctx.restore();
+  // Cargo e unidade dividem a linha; se o cargo for longo, a unidade desce
+  const rs = fitSize(ctx, role, 420, 36, w, 0, 28);
+  ctx.font = font(420, rs);
+  const rw = ctx.measureText(role).width;
+  const roleY = nameY + 30 + rs;
+  text(ctx, role, x, roleY, { weight: 420, size: rs, color: has(st.role) ? T.muted : T.faint });
+  const sameLine = rw + 28 + uw <= w;
+  const pillH = 50;
+  const px = sameLine ? x + w - uw : x;
+  const py = sameLine ? roleY - rs * 0.36 - pillH / 2 : roleY + 26;
+  ctx.strokeStyle = T.hairline.replace(/[\d.]+\)$/, '0.32)'); ctx.lineWidth = 2; rrect(ctx, px, py, uw, pillH, pillH / 2); ctx.stroke();
+  pin(ctx, px + 28, py + pillH / 2, T.dot, T.bg2 || T.bg);
+  text(ctx, unit, px + 48, py + 33, { weight: 480, size: 22, color: has(st.unit) ? T.text : T.faint, track: 0.08 });
 }
-function pin(ctx, x, y, color) {
+
+function pin(ctx, x, y, color, hole = '#171721') {
   ctx.fillStyle = color; ctx.beginPath();
   ctx.arc(x, y - 4, 8, Math.PI, 0); ctx.lineTo(x, y + 10); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#1e1e2a'; ctx.beginPath(); ctx.arc(x, y - 4, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = hole; ctx.beginPath(); ctx.arc(x, y - 4, 3, 0, Math.PI * 2); ctx.fill();
 }
 function sinceLabel() {
   const [y, m] = (st.since || '').split('-').map(Number);
@@ -430,7 +380,7 @@ function sinceLabel() {
 }
 
 function footer(ctx, T) {
-  const y = 1690;
+  const y = 1746;
   ctx.fillStyle = T.hairline; ctx.fillRect(M, y - 74, W - M * 2, 2);
   const hello = GREET[st.gender];
   const first = st.name.trim().split(/\s+/)[0];
