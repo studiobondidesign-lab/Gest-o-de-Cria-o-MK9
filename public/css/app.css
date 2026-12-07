@@ -897,3 +897,38 @@ button.status-pill:hover { background: color-mix(in srgb, var(--c) 28%, transpar
 .mention-pop .menu-item .ellipsis { flex: 1; min-width: 0; }
 .mention-pop .menu-item .hint { flex: none; font-size: var(--text-caption); color: var(--text-faint); }
 @media (hover: none) { .mention-pop .menu-item { min-height: 44px; } }
+
+/* ── Peças: gerador "Novo colaborador" ── */
+.welcome-head { margin-bottom: var(--spacing-32); }
+.welcome-head .h-display { margin: 6px 0 8px; }
+.welcome-head p { margin: 0; max-width: 56ch; }
+.welcome-grid { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: var(--spacing-40); align-items: start; }
+.welcome-form { display: flex; flex-direction: column; gap: var(--spacing-20); }
+.welcome-form .label { font-size: var(--text-caption); color: var(--text-muted); letter-spacing: 0.01em; }
+.welcome-form .theme-pick { flex-wrap: wrap; }
+.welcome-sw { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+.welcome-drop { display: flex; align-items: center; gap: 14px; padding: 12px; border: 1px dashed var(--hairline-strong); border-radius: var(--radius-cards); cursor: pointer; transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), transform 120ms var(--ease-out); }
+.welcome-drop:active { transform: scale(0.98); }
+.welcome-drop:focus-within { border-color: var(--border-strong); }
+@media (hover: hover) and (pointer: fine) { .welcome-drop:hover { border-color: var(--border); background: var(--surface-2); } }
+.welcome-drop-thumb { flex: none; width: 56px; height: 56px; border-radius: var(--radius-lg); background: var(--surface-2); display: grid; place-items: center; color: var(--text-faint); overflow: hidden; }
+.welcome-drop-thumb canvas { width: 100%; height: 100%; display: block; }
+.welcome-drop-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.welcome-drop-text b { font-weight: var(--font-weight-w480); }
+.welcome-zoom { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.welcome-zoom input { flex: 1; accent-color: var(--accent); }
+.welcome-form [data-drag-hint] { margin: 0; }
+.welcome-stage { position: sticky; top: var(--spacing-24); display: flex; flex-direction: column; align-items: center; gap: var(--spacing-16); }
+.welcome-frame { width: min(100%, calc((100dvh - 180px) * 9 / 16), 460px); aspect-ratio: 9 / 16; border-radius: 20px; overflow: hidden; background: #171721; box-shadow: 0 0 0 1px var(--hairline), var(--elev); }
+.welcome-frame canvas { display: block; width: 100%; height: 100%; }
+.welcome-frame canvas.has-photo { cursor: grab; touch-action: none; }
+.welcome-frame canvas.dragging { cursor: grabbing; }
+.welcome-actions { display: flex; gap: var(--spacing-8); flex-wrap: wrap; justify-content: center; }
+.welcome-actions .btn { gap: 8px; }
+@media (max-width: 860px) {
+  .welcome-grid { grid-template-columns: minmax(0, 1fr); gap: var(--spacing-24); }
+  .welcome-stage { position: static; order: -1; }
+  .welcome-frame { width: min(78%, 300px); }
+  .welcome-form .input { font-size: 16px; }
+}
+@media (prefers-contrast: more) { .welcome-drop { border-style: solid; border-color: var(--hc-hairline-strong); } }
