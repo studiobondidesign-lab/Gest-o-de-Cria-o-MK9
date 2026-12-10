@@ -1,7 +1,8 @@
 /*
   Design system MK9 (fonte: DESIGN.md "ClickUp style" enviado pela equipe em 10/12/2026).
   Tela clara, tipografia forte, pílulas em todo controle e cor usada com cirurgia:
-  preto-tinta nas ações principais, violeta só na identidade e nos indicadores, azul no foco e nos links.
+  preto-tinta nas ações principais; as cores da marca MK9 (azul-ciano do logo, marinho, magenta das peças)
+  ficam na identidade, nos indicadores, no foco e nos links.
   Para ajustar a marca, troque os valores abaixo: o resto do app só usa estas variáveis.
 */
 :root {
@@ -20,6 +21,16 @@
   --color-mercury: #eeeeee;
   --color-brand-violet: #6647f0;
   --color-signal-blue: #0091ff;
+
+  /* Marca MK9 (cores tiradas das peças oficiais: logo ciano, nome em marinho, fundo magenta) */
+  --mk9-cyan: #2eb4e0;
+  --mk9-blue: #1677b8;
+  --mk9-navy: #1b4d92;
+  --mk9-magenta: #b923a3;
+  --mk9-plum: #9e0982;
+  --mk9-purple: #5d4b7d;
+  --mk9-gradient: linear-gradient(135deg, var(--mk9-cyan) 0%, var(--mk9-blue) 55%, var(--mk9-navy) 100%);
+  --mk9-gradient-hot: linear-gradient(150deg, var(--mk9-magenta) 0%, var(--mk9-plum) 58%, #6b0a5a 100%);
   --color-emerald: #00c07a;
   --gradient-rainbow-conic: conic-gradient(from 90deg, rgb(125, 91, 231) 19%, rgb(188, 63, 218) 28%, rgb(250, 36, 206) 37%, rgb(251, 73, 165) 45%, rgb(252, 109, 123) 52%, rgb(253, 132, 97) 55%, rgb(253, 154, 70) 58%, rgb(246, 135, 198) 65%, rgb(163, 160, 224) 80%, rgb(79, 185, 250) 95%, rgb(0, 145, 255) 100%);
 
@@ -41,12 +52,12 @@
   --cta: var(--color-ink-black);            /* ação principal: pílula preta */
   --cta-hover: #000000;
   --on-cta: var(--color-signal-white);
-  --accent: var(--color-brand-violet);      /* marca e indicadores (hoje, contadores, seleção) */
-  --accent-hover: #5536e0;
-  --accent-soft: rgba(102, 71, 240, 0.1);
+  --accent: var(--mk9-blue);               /* marca e indicadores (hoje, contadores, seleção) */
+  --accent-hover: #11629a;
+  --accent-soft: rgba(46, 180, 224, 0.13);
   --on-accent: var(--color-signal-white);
-  --focus: var(--color-signal-blue);
-  --link: #0077d6;
+  --focus: #1f9bd7;
+  --link: var(--mk9-blue);
   --border: var(--color-fog);
   --border-strong: var(--color-slate);
   --scrim: rgba(9, 12, 29, 0.28);
@@ -65,7 +76,7 @@
   --success: #00975f;
   --prio-urgent: #e5484d;
   --prio-high: #e08a00;
-  --prio-normal: var(--color-signal-blue);
+  --prio-normal: var(--mk9-cyan);
   --prio-low: var(--color-ash);
 
   /* Tipografia: Plus Jakarta Sans nos títulos, Inter no texto, Sometype Mono nos rótulos */
@@ -119,7 +130,7 @@
 
 /*
   Modo escuro: os painéis escuros do DESIGN.md (carvão para preto). A ação principal vira a pílula clara (Mist),
-  o violeta clareia um tom para manter contraste.
+  o azul da marca vira o ciano do logo para manter contraste.
 */
 :root[data-theme="dark"] {
   --bg: #111111;
@@ -139,12 +150,12 @@
   --cta: var(--color-mist);
   --cta-hover: #ffffff;
   --on-cta: var(--color-ink-black);
-  --accent: #8a74f6;
-  --accent-hover: #a08ff8;
-  --accent-soft: rgba(138, 116, 246, 0.16);
-  --on-accent: #ffffff;
-  --focus: #3aa8ff;
-  --link: #4fb9fa;
+  --accent: var(--mk9-cyan);
+  --accent-hover: #5cc6ea;
+  --accent-soft: rgba(46, 180, 224, 0.16);
+  --on-accent: #06243a;
+  --focus: var(--mk9-cyan);
+  --link: #5cc6ea;
   --border: #5a5a5a;
   --border-strong: var(--color-fog);
   --scrim: rgba(0, 0, 0, 0.6);

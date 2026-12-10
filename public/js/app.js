@@ -266,12 +266,12 @@ function renderAuth(mode = 'login') {
   root.innerHTML = `
   <div class="auth">
     <section class="auth-hero">
-      <span class="brand"><span class="brand-mark">MK9</span>Criação</span>
+      <span class="mk9-logo" aria-label="MK9 Trade Marketing"><b>MK9</b><span>Trade Marketing</span></span>
       <div>
-        <h1>Tudo que a Criação produz, num só lugar.</h1>
+        <h1>Tudo que a Criação produz, <em>num só lugar.</em></h1>
         <p>Briefings, peças, revisões e aprovações organizados em espaços, listas e quadros, com a equipe inteira vendo o mesmo andamento.</p>
       </div>
-      <span class="caption faint">MK9 · uso interno</span>
+      <span class="caption faint">MK9 Trade Marketing · Criação · uso interno</span>
     </section>
     <section class="auth-panel">
       <div class="auth-card">
@@ -332,7 +332,7 @@ export function renderSidebar() {
   const favLists = S.favorites.map(listById).filter(Boolean);
   el.innerHTML = `
     <div class="sidebar-top">
-      <span class="brand"><span class="brand-mark">MK9</span><span>Criação <small>Tarefas</small></span></span>
+      <span class="brand"><span class="brand-mark" aria-hidden="true">MK9</span><span class="brand-name">MK9 Criação<small>Trade Marketing</small></span></span>
       <button class="search-trigger" data-act="palette">${icon('search', 'sm')}Buscar<kbd>Ctrl K</kbd></button>
     </div>
     <nav class="nav">
