@@ -1238,8 +1238,10 @@ function profileView() {
       <div><h2 class="h-card">Agentes (Muse, ChatGPT, Claude)</h2><p class="caption muted" style="margin-top:4px">Conecte um assistente de IA para ele ver suas tarefas, criar pedidos, mudar status, comentar e colocar responsáveis. Ele age em seu nome, com o seu acesso.</p></div>
       <ol class="cal-steps caption">
         <li>Gere um token abaixo e copie. Ele só aparece uma vez.</li>
-        <li>No app do Muse, cole a mensagem pronta. Quando ele pedir a credencial, cole o token.</li>
-        <li>Teste: “quais tarefas minhas estão atrasadas no MK9?”</li>
+        <li>Abra o <b>app do Muse</b> (celular ou computador), não o Muse do WhatsApp: pelo WhatsApp não dá para abrir o campo seguro da credencial.</li>
+        <li>Cole a mensagem pronta no chat do Muse. Ele mostra o cartão <b>Mk9 Tarefas › Conectar</b>.</li>
+        <li>Toque em <b>Conectar</b> e cole o token no campo <b>Chave da API</b>. Nunca cole o token no chat: assim ele não funciona e fica exposto.</li>
+        <li>Pronto. Depois disso, pode falar com o Muse pelo app ou pelo WhatsApp. Teste: “me manda o resumo do dia do MK9”.</li>
       </ol>
       <div class="tpl-box"><div class="caption muted">Mensagem para o Muse</div><pre class="tpl-pre" data-ag-msg>${esc(agentMessage())}</pre>
         <div class="tpl-actions"><button type="button" class="btn btn-ghost btn-sm" data-ag="copy-msg">Copiar mensagem</button></div></div>
@@ -1272,8 +1274,7 @@ function profileView() {
 function agentMessage() {
   return `Crie um conector personalizado (custom connector) para o MK9 Tarefas, a ferramenta de gestão da Criação MK9.
 Servidor MCP: ${location.origin}/api/mcp
-Autenticação: token Bearer no cabeçalho Authorization (também aceita X-API-Key). Quando pedir a credencial, eu colo meu token.
-Se o conector só aceitar um endereço, use ${location.origin}/api/mcp/MEU_TOKEN (troque MEU_TOKEN pelo token).
+Autenticação: token Bearer no cabeçalho Authorization. Me mande o cartão para conectar, que eu colo o token no campo seguro da credencial (não vou colar aqui no chat).
 Se preferir a API REST, a documentação OpenAPI está em ${location.origin}/api/v1/openapi.json
 Depois de conectar, me mande o resumo do dia: o que está atrasado, o que vence hoje e meus avisos.`;
 }
