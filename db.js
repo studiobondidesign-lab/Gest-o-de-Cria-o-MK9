@@ -82,6 +82,9 @@ CREATE TABLE IF NOT EXISTS google_calendars (
 CREATE TABLE IF NOT EXISTS google_cache (
   user_id TEXT NOT NULL, cal_id TEXT NOT NULL, event_id TEXT NOT NULL, start_date TEXT, end_date TEXT, data TEXT NOT NULL,
   PRIMARY KEY (user_id, cal_id, event_id));
+CREATE TABLE IF NOT EXISTS api_tokens (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), name TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE,
+  hint TEXT NOT NULL, created_at TEXT NOT NULL, last_used_at TEXT);
 CREATE INDEX IF NOT EXISTS idx_gcache_range ON google_cache(user_id, start_date);
 `;
 

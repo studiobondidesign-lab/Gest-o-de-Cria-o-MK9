@@ -7,6 +7,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { openDb } from './db.js';
 import { setupGoogle } from './google.js';
+import { setupAgent } from './agent.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -385,6 +386,19 @@ route('GET', '/api/avatars/:id', ({ params, res }) => {
 
 // ---------- Google Agenda (conta conectada) ----------
 google = setupGoogle({ db, route, broadcast, logActivity, now, HttpError, readJson, publicUrl });
+
+// ---------- agentes (Muse etc.): token pessoal, REST /api/v1 e MCP /api/mcp ----------
+// Chama uma rota do app por dentro, como se fosse a própria pessoa: mantém avisos, atividade e tempo real
+async function invoke(method, target, user, body) {
+  const url = new URL(target, 'http://localhost');
+  const r = routes.find((x) => x.method === method && x.re.test(url.pathname)) || notFound('Rota não encontrada');
+  const m = url.pathname.match(r.re);
+  const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
+  const req = { method, headers: {}, async *[Symbol.asyncIterator]() { if (body !== undefined) yield Buffer.from(JSON.stringify(body)); } };
+  const res = { headersSent: false, writeHead() {}, end() {}, setHeader() {} };
+  return r.handler({ req, res, url, params, user });
+}
+const agent = setupAgent({ db, route, invoke, now, HttpError, readJson, publicUrl });
 
 route('PATCH', '/api/me', async ({ req, user }) => {
   const b = await readJson(req);
@@ -993,16 +1007,31 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Referrer-Policy', 'same-origin');
   if (!url.pathname.startsWith('/api/')) return serveStatic(req, res, url.pathname);
   try {
-    // Proteção CSRF simples: requisições que alteram dados precisam vir do próprio app
-    if (req.method !== 'GET' && req.headers['x-requested-with'] !== 'mk9' && url.pathname !== '/api/google/webhook') throw new HttpError(403, 'Requisição bloqueada');
+    // Agentes (Muse etc.) entram com token pessoal, e só nas rotas feitas para eles
+    const bearer = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization || '')?.[1];
+    const agentPath = url.pathname === '/api/mcp' || url.pathname.startsWith('/api/v1/');
+    let tokenUser = null;
+    if (bearer && agentPath) {
+      tokenUser = agent.userFromToken(bearer);
+      if (!tokenUser) { res.setHeader('WWW-Authenticate', 'Bearer realm="mk9"'); throw new HttpError(401, 'Token inválido ou revogado. Gere outro em Meu perfil › Agentes.'); }
+    }
+    if (agentPath && !tokenUser && !bearer && !parseCookies(req).mk9_session && url.pathname !== '/api/v1/openapi.json') {
+      res.setHeader('WWW-Authenticate', 'Bearer realm="mk9"');
+      throw new HttpError(401, 'Envie o token no cabeçalho Authorization: Bearer mk9_…');
+    }
+    // Proteção CSRF simples: requisições que alteram dados precisam vir do próprio app (o token não depende de cookie)
+    if (req.method !== 'GET' && !tokenUser && req.headers['x-requested-with'] !== 'mk9' && url.pathname !== '/api/google/webhook') throw new HttpError(403, 'Requisição bloqueada');
     for (const r of routes) {
       if (r.method !== req.method) continue;
       const m = url.pathname.match(r.re);
       if (!m) continue;
       const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
-      const user = currentUser(req);
-      if (r.auth && !user) throw new HttpError(401, 'Faça login para continuar');
-      if (user) google?.note(req);
+      const user = tokenUser || currentUser(req);
+      if (r.auth && !user) {
+        if (agentPath) res.setHeader('WWW-Authenticate', 'Bearer realm="mk9"');
+        throw new HttpError(401, agentPath ? 'Envie o token no cabeçalho Authorization: Bearer mk9_…' : 'Faça login para continuar');
+      }
+      if (user && !tokenUser) google?.note(req);
       const out = await r.handler({ req, res, url, params, user });
       if (out !== undefined && !res.headersSent) send(res, 200, out);
       return;

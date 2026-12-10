@@ -1207,6 +1207,20 @@ function profileView() {
         <label class="g-toggle"><input type="checkbox" class="check" data-cfg="direct" ${shareCfg().direct ? 'checked' : ''}><span><span>Criar direto, sem tela de revisão</span><span class="caption faint">Só quando a mensagem tem a lista e tudo foi reconhecido</span></span></label>
       </div>
     </section>
+    <section class="panel ag-panel" data-ag-panel>
+      <div><h2 class="h-card">Agentes (Muse, ChatGPT, Claude)</h2><p class="caption muted" style="margin-top:4px">Conecte um assistente de IA para ele ver suas tarefas, criar pedidos, mudar status, comentar e colocar responsáveis. Ele age em seu nome, com o seu acesso.</p></div>
+      <ol class="cal-steps caption">
+        <li>Gere um token abaixo e copie. Ele só aparece uma vez.</li>
+        <li>No app do Muse, cole a mensagem pronta. Quando ele pedir a credencial, cole o token.</li>
+        <li>Teste: “quais tarefas minhas estão atrasadas no MK9?”</li>
+      </ol>
+      <div class="tpl-box"><div class="caption muted">Mensagem para o Muse</div><pre class="tpl-pre" data-ag-msg>${esc(agentMessage())}</pre>
+        <div class="tpl-actions"><button type="button" class="btn btn-ghost btn-sm" data-ag="copy-msg">Copiar mensagem</button></div></div>
+      <div class="ag-new" data-ag-new hidden><div class="caption muted">Seu token novo. Copie agora: depois ele não aparece mais.</div>
+        <div class="cal-link"><input class="input" readonly data-ag-token aria-label="Token"><button class="btn btn-primary" type="button" data-ag="copy-token">Copiar token</button></div></div>
+      <div class="ag-list" data-ag-list></div>
+      <div><button class="btn btn-primary" type="button" data-ag="create">Gerar token</button></div>
+    </section>
     <form class="panel" data-form="password" style="display:flex;flex-direction:column;gap:16px">
       <h2 class="h-card">Trocar senha</h2>
       <div class="field"><label for="p-cur">Senha atual</label><input class="input" id="p-cur" name="currentPassword" type="password" autocomplete="current-password"></div>
@@ -1227,6 +1241,45 @@ function profileView() {
       <p class="caption faint">O link é pessoal: quem tiver ele vê seus prazos. Se vazar, gere outro e o antigo para de funcionar. <button class="link-btn" type="button" data-cal="rotate">Gerar novo link</button></p>
     </section>
   </div>`;
+}
+function agentMessage() {
+  return `Crie um conector personalizado (custom connector) para o MK9 Tarefas, a ferramenta de gestão da Criação MK9.
+Servidor MCP: ${location.origin}/api/mcp
+Autenticação: token Bearer no cabeçalho Authorization. Quando pedir a credencial, eu colo meu token.
+Se preferir a API REST, a documentação OpenAPI está em ${location.origin}/api/v1/openapi.json
+Depois de conectar, me mande o resumo do dia: o que está atrasado, o que vence hoje e meus avisos.`;
+}
+function bindAgents(c) {
+  const box = c.querySelector('[data-ag-panel]');
+  if (!box) return;
+  const listEl = box.querySelector('[data-ag-list]');
+  const paint = (rows) => {
+    listEl.innerHTML = rows.length ? rows.map((k) => `<div class="ag-row"><div style="min-width:0"><div class="ellipsis">${esc(k.name)} <span class="caption faint">${esc(k.hint)}</span></div>
+      <div class="caption faint">Criado ${timeAgo(k.created_at)} · ${k.last_used_at ? 'usado ' + timeAgo(k.last_used_at) : 'ainda não usado'}</div></div>
+      <button type="button" class="btn btn-ghost btn-sm" data-ag-revoke="${esc(k.id)}" data-ag-name="${esc(k.name)}">Revogar</button></div>`).join('') : '';
+  };
+  const load = () => api('GET', '/api/me/tokens').then(paint).catch(() => {});
+  load();
+  const copy = async (text, ok) => { try { await navigator.clipboard.writeText(text); toast(ok); } catch { toast('Selecione e copie'); } };
+  box.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-ag], [data-ag-revoke]');
+    if (!b) return;
+    if (b.dataset.ag === 'copy-msg') return copy(agentMessage(), 'Mensagem copiada. Cole no Muse');
+    if (b.dataset.ag === 'copy-token') return copy(box.querySelector('[data-ag-token]').value, 'Token copiado');
+    if (b.dataset.ag === 'create') {
+      try {
+        const k = await api('POST', '/api/me/tokens', { name: 'Muse' });
+        box.querySelector('[data-ag-new]').hidden = false;
+        const inp = box.querySelector('[data-ag-token]'); inp.value = k.token; inp.focus(); inp.select();
+        load();
+      } catch (ex) { fail(ex); }
+      return;
+    }
+    if (b.dataset.agRevoke) {
+      if (!(await confirmDialog('Revogar token?', `O agente que usa “${b.dataset.agName}” perde o acesso na hora.`, { ok: 'Revogar', danger: true }))) return;
+      try { await api('DELETE', `/api/me/tokens/${b.dataset.agRevoke}`); box.querySelector('[data-ag-new]').hidden = true; load(); toast('Token revogado'); } catch (ex) { fail(ex); }
+    }
+  });
 }
 function googlePanel() {
   const g = S.google;
@@ -1349,6 +1402,7 @@ function bindProfile(c) {
     store.set('shareCfg', cfg); toast('Configuração salva neste aparelho');
   }));
   bindGoogle(c);
+  bindAgents(c);
   const calInput = c.querySelector('#cal-url');
   api('GET', '/api/me/calendar').then(({ url }) => { calInput.value = url; }).catch(() => { calInput.value = 'Não foi possível gerar o link'; });
   calInput.addEventListener('focus', () => calInput.select());
