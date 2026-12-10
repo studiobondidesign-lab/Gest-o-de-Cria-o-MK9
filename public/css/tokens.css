@@ -1,8 +1,8 @@
 /*
   Design system MK9 (fonte: DESIGN.md "ClickUp style" enviado pela equipe em 10/12/2026).
   Tela clara, tipografia forte, pílulas em todo controle e cor usada com cirurgia:
-  preto-tinta nas ações principais; as cores da marca MK9 (azul-ciano do logo e marinho)
-  ficam na identidade, nos indicadores, no foco e nos links.
+  preto-tinta nas ações principais; os azuis do design system MK9 ficam na identidade,
+  nos indicadores, no foco, nos links e na faixa inclinada.
   Para ajustar a marca, troque os valores abaixo: o resto do app só usa estas variáveis.
 */
 :root {
@@ -22,13 +22,14 @@
   --color-brand-violet: #6647f0;
   --color-signal-blue: #0091ff;
 
-  /* Marca MK9 (cores do logo: ciano e azul da fita, marinho do nome) */
-  --mk9-cyan: #2eb4e0;
-  --mk9-blue: #1677b8;
-  --mk9-navy: #1b4d92;
-  --mk9-deep: #0d2a55;
-  --mk9-gradient: linear-gradient(135deg, var(--mk9-cyan) 0%, var(--mk9-blue) 55%, var(--mk9-navy) 100%);
-  --mk9-gradient-deep: linear-gradient(150deg, var(--mk9-navy) 0%, #143c78 50%, var(--mk9-deep) 100%);
+  /* Marca MK9: valores do design system oficial "MK9 Trade Marketing" (claude.ai/artifact/QKHkeH7bRRx8CcwUmWhjRj) */
+  --mk9-sky: #019cde;          /* azul do logo (accent, ribbon): só texto grande, foco e detalhes */
+  --mk9-ink: #066caa;          /* accent-ink, btn, wall: texto pequeno em azul e faixa cheia */
+  --mk9-ink-hi: #055a8e;
+  --mk9-fg: #0b1218;
+  --mk9-muted: #5f6c77;
+  --mk9-panel: #0b1218;
+  --mk9-logo-gray: #bdbfc1;
   --color-emerald: #00c07a;
   --gradient-rainbow-conic: conic-gradient(from 90deg, rgb(125, 91, 231) 19%, rgb(188, 63, 218) 28%, rgb(250, 36, 206) 37%, rgb(251, 73, 165) 45%, rgb(252, 109, 123) 52%, rgb(253, 132, 97) 55%, rgb(253, 154, 70) 58%, rgb(246, 135, 198) 65%, rgb(163, 160, 224) 80%, rgb(79, 185, 250) 95%, rgb(0, 145, 255) 100%);
 
@@ -50,12 +51,14 @@
   --cta: var(--color-ink-black);            /* ação principal: pílula preta */
   --cta-hover: #000000;
   --on-cta: var(--color-signal-white);
-  --accent: var(--mk9-blue);               /* marca e indicadores (hoje, contadores, seleção) */
-  --accent-hover: #11629a;
-  --accent-soft: rgba(46, 180, 224, 0.13);
+  --accent: var(--mk9-ink);                /* marca e indicadores (hoje, contadores, seleção): accent-ink do DS */
+  --accent-hover: var(--mk9-ink-hi);
+  --accent-soft: rgba(1, 156, 222, 0.12);
+  --ribbon: var(--mk9-sky);                 /* a faixa inclinada de duas cores */
+  --ribbon-2: var(--mk9-ink);
   --on-accent: var(--color-signal-white);
-  --focus: #1f9bd7;
-  --link: var(--mk9-blue);
+  --focus: var(--mk9-sky);
+  --link: var(--mk9-ink);
   --border: var(--color-fog);
   --border-strong: var(--color-slate);
   --scrim: rgba(9, 12, 29, 0.28);
@@ -74,13 +77,13 @@
   --success: #00975f;
   --prio-urgent: #e5484d;
   --prio-high: #e08a00;
-  --prio-normal: var(--mk9-cyan);
+  --prio-normal: var(--mk9-sky);
   --prio-low: var(--color-ash);
 
-  /* Tipografia: Plus Jakarta Sans nos títulos, Inter no texto, Sometype Mono nos rótulos */
-  --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-body: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'Sometype Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Tipografia: uma família só, Host Grotesk (design system MK9) */
+  --font-display: 'Host Grotesk', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Host Grotesk', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Host Grotesk', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --text-caption: 12px;
   --text-body-sm: 14px;
   --text-body: 16px;
@@ -128,7 +131,7 @@
 
 /*
   Modo escuro: os painéis escuros do DESIGN.md (carvão para preto). A ação principal vira a pílula clara (Mist),
-  o azul da marca vira o ciano do logo para manter contraste.
+  o azul MK9 usa os valores do tema escuro do design system.
 */
 :root[data-theme="dark"] {
   --bg: #111111;
@@ -148,12 +151,14 @@
   --cta: var(--color-mist);
   --cta-hover: #ffffff;
   --on-cta: var(--color-ink-black);
-  --accent: var(--mk9-cyan);
-  --accent-hover: #5cc6ea;
-  --accent-soft: rgba(46, 180, 224, 0.16);
-  --on-accent: #06243a;
-  --focus: var(--mk9-cyan);
-  --link: #5cc6ea;
+  --accent: #22aeea;
+  --accent-hover: #38b3e8;
+  --accent-soft: rgba(34, 174, 234, 0.16);
+  --on-accent: #04131c;
+  --ribbon: #0a85c2;
+  --ribbon-2: #065f96;
+  --focus: #22aeea;
+  --link: #22aeea;
   --border: #5a5a5a;
   --border-strong: var(--color-fog);
   --scrim: rgba(0, 0, 0, 0.6);

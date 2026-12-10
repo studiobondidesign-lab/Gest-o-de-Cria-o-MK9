@@ -266,9 +266,9 @@ function renderAuth(mode = 'login') {
   root.innerHTML = `
   <div class="auth">
     <section class="auth-hero">
-      <span class="mk9-logo" aria-label="MK9 Trade Marketing"><b>MK9</b><span>Trade Marketing</span></span>
+      <img class="auth-logo" src="/img/mk9-logo-claro.png" alt="MK9 Trade Marketing">
       <div>
-        <h1>Tudo que a Criação produz, <em>num só lugar.</em></h1>
+        <h1>Tudo que a Criação produz, num só <span class="mk-rib">lugar.</span></h1>
         <p>Briefings, peças, revisões e aprovações organizados em espaços, listas e quadros, com a equipe inteira vendo o mesmo andamento.</p>
       </div>
       <span class="caption faint">MK9 Trade Marketing · Criação · uso interno</span>
@@ -332,7 +332,7 @@ export function renderSidebar() {
   const favLists = S.favorites.map(listById).filter(Boolean);
   el.innerHTML = `
     <div class="sidebar-top">
-      <span class="brand"><span class="brand-mark" aria-hidden="true">MK9</span><span class="brand-name">MK9 Criação<small>Trade Marketing</small></span></span>
+      <span class="brand"><img class="brand-logo" src="/img/mk9-logo-cor.png" alt="MK9 Trade Marketing"><span class="brand-app">Criação</span></span>
       <button class="search-trigger" data-act="palette">${icon('search', 'sm')}Buscar<kbd>Ctrl K</kbd></button>
     </div>
     <nav class="nav">

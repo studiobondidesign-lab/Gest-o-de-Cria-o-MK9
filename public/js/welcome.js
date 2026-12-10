@@ -8,8 +8,8 @@ const FONT = "'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Robo
 // Paletas a partir do design system (tokens.css). O cobalto é o único destaque.
 const THEMES = {
   mk9: {
-    label: 'Azul MK9', bg: '#0d2a55', bg2: '#1b4d92', glow: 'rgba(46, 180, 224, 0.34)', glow2: 'rgba(5, 18, 40, 0.4)',
-    text: '#ffffff', muted: 'rgba(255,255,255,0.84)', faint: 'rgba(255,255,255,0.66)', strap: '#2eb4e0', strapInk: 'rgba(255,255,255,0.55)', hairline: 'rgba(255,255,255,0.24)', dot: '#2eb4e0',
+    label: 'Azul MK9', bg: '#055a8e', bg2: '#066caa', glow: 'rgba(1, 156, 222, 0.45)', glow2: 'rgba(4, 19, 28, 0.32)',
+    text: '#ffffff', muted: 'rgba(255,255,255,0.86)', faint: 'rgba(255,255,255,0.68)', strap: '#019cde', strapInk: 'rgba(255,255,255,0.55)', hairline: 'rgba(255,255,255,0.26)', dot: '#7fd3f2',
   },
   onyx: {
     label: 'Ônix', bg: '#171721', glow: 'rgba(82, 102, 235, 0.34)', glow2: 'rgba(82, 102, 235, 0.10)',
@@ -21,6 +21,11 @@ const THEMES = {
   },
 };
 const CARD = { fill: '#1e1e2a', edge: 'rgba(226,227,237,0.12)', text: '#ededf3', muted: '#c3c3cc', faint: '#8f8f9c', well: '#272735', accent: '#5266eb' };
+
+// Logo oficial da MK9 (design system "MK9 Trade Marketing", versão clara para fundos de cor)
+const LOGO = new Image();
+LOGO.src = '/img/mk9-logo-claro.png';
+LOGO.addEventListener('load', () => { if (document.querySelector('[data-canvas]')) draw(); });
 
 const GREET = { a: 'Seja muito bem-vinda', o: 'Seja muito bem-vindo', e: 'Boas-vindas' };
 const MONTHS = ['jan.', 'fev.', 'mar.', 'abr.', 'maio', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.'];
@@ -394,7 +399,12 @@ function footer(ctx, T) {
     const fs = fitSize(ctx, first + '.', 600, 46, 560, 0.005, 30);
     text(ctx, first + '.', M, y + 58, { weight: 600, size: fs, color: T.text, track: 0.005 });
   }
-  // Assinatura da marca à direita
-  text(ctx, 'MK9', W - M, y + 30, { weight: 600, size: 64, color: T.text, track: 0.04, align: 'right' });
-  text(ctx, 'TRADE MARKETING', W - M, y + 66, { weight: 480, size: 17, color: T.faint, track: 0.32, align: 'right' });
+  // Assinatura da marca à direita: logo oficial (versão clara), com o texto de reserva enquanto carrega
+  if (LOGO.complete && LOGO.naturalWidth) {
+    const lw = 300, lh = lw * LOGO.naturalHeight / LOGO.naturalWidth;
+    ctx.drawImage(LOGO, W - M - lw, y + 70 - lh, lw, lh);
+  } else {
+    text(ctx, 'MK9', W - M, y + 30, { weight: 600, size: 64, color: T.text, track: 0.04, align: 'right' });
+    text(ctx, 'TRADE MARKETING', W - M, y + 66, { weight: 480, size: 17, color: T.faint, track: 0.32, align: 'right' });
+  }
 }

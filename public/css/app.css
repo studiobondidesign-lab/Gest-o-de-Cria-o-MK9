@@ -81,14 +81,10 @@ svg.i.lg { width: 20px; height: 20px; }
 .auth { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .auth-hero {
   position: relative; overflow: hidden; padding: var(--spacing-56); display: flex; flex-direction: column; justify-content: space-between;
-  background: var(--mk9-gradient-deep); color: #fff; isolation: isolate;
+  background: var(--mk9-panel); color: #fff; isolation: isolate;
 }
-.auth-hero::before { content: ''; position: absolute; inset: -20% -30% auto auto; width: 70%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgba(46,180,224,0.45), transparent); z-index: -1; }
-.auth-hero::after { content: ''; position: absolute; left: -10%; right: -10%; bottom: 18%; height: 120px; z-index: -1; opacity: 0.5;
-  background: repeating-linear-gradient(-62deg, transparent 0 46px, rgba(46,180,224,0.22) 46px 48px, transparent 48px 96px); transform: skewY(-8deg); }
 .auth-hero p, .auth-hero .faint { color: rgba(255,255,255,0.82); }
-.auth-hero h1 em { font-style: normal; color: #bfe9f8; }
-.auth-hero h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(40px, 5vw, 72px); line-height: 1.04; letter-spacing: -0.04em; word-spacing: 0.06em; margin: 0 0 var(--spacing-20); max-width: 12ch; }
+.auth-hero h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(40px, 5.4vw, 84px); line-height: 0.95; letter-spacing: -0.04em; margin: 0 0 var(--spacing-20); max-width: 12ch; }
 .auth-hero p { font-size: var(--text-body-lg); max-width: 40ch; margin: 0; }
 .auth-panel { display: flex; align-items: center; justify-content: center; padding: var(--spacing-40) var(--spacing-24); background: var(--surface-1); }
 .auth-card { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: var(--spacing-20); }
@@ -98,17 +94,18 @@ svg.i.lg { width: 20px; height: 20px; }
 .auth-switch button.on { background: var(--surface-1); color: var(--text); font-weight: var(--fw-semibold); box-shadow: var(--elev), 0 0 0 1px var(--hairline); }
 .form-error { color: var(--danger); font-size: var(--text-caption); min-height: 16px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: var(--fw-bold); font-size: var(--text-body); letter-spacing: -0.02em; }
-.brand-mark { width: 32px; height: 32px; flex: none; border-radius: var(--radius-lg); background: var(--mk9-gradient); color: #fff; display: grid; place-content: center; font-size: 12px; letter-spacing: -0.02em; font-weight: 800; font-style: italic; box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 1px 2px rgba(27,77,146,0.25); }
-.brand-name { display: flex; flex-direction: column; line-height: 1.15; }
-.brand-name small { margin-top: 3px; color: var(--text-faint); font-family: var(--font-body); font-size: 9px; font-weight: var(--fw-medium); letter-spacing: 0.32em; text-transform: uppercase; }
+.brand-logo { height: 26px; width: auto; display: block; }
+.brand-app { padding-left: 10px; border-left: 1px solid var(--hairline-strong); font-weight: var(--fw-semibold); font-size: var(--text-body); letter-spacing: -0.02em; color: var(--text); }
 .brand small { color: var(--text-faint); font-family: var(--font-body); font-weight: var(--fw-regular); letter-spacing: 0; }
-/* Assinatura MK9: fita fina com as cores do logo no topo da barra lateral */
-.sidebar { position: relative; }
-.sidebar::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--mk9-navy), var(--mk9-blue) 50%, var(--mk9-cyan)); pointer-events: none; }
-/* Logotipo tipográfico MK9 (até chegar o arquivo oficial) */
-.mk9-logo { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 6px; color: #fff; }
-.mk9-logo b { font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: 56px; line-height: 0.9; letter-spacing: -0.05em; background: linear-gradient(120deg, #ffffff 30%, #bfe9f8); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.mk9-logo span { font-size: 11px; font-weight: var(--fw-medium); letter-spacing: 0.42em; text-transform: uppercase; opacity: 0.85; }
+/* A faixa MK9: inclinada, duas cores, uma palavra por título (design system MK9, componente Ribbon) */
+.mk-rib { position: relative; display: inline-block; color: #fff; padding: 0 .12em; margin: 0 -.04em; z-index: 0; }
+.mk-rib::before { content: ''; position: absolute; inset: .1em -.02em .02em; z-index: -1; background: linear-gradient(100deg, var(--ribbon) 0 62%, var(--ribbon-2) 62%); transform: skewX(-24deg); border-radius: .06em; transform-origin: left; animation: mk-ribbon 700ms 420ms var(--ease-out) both; }
+@keyframes mk-ribbon { from { transform: skewX(-24deg) scaleX(0); } to { transform: skewX(-24deg) scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .mk-rib::before { animation: none; } }
+/* Miniatura da faixa antes dos rótulos de seção */
+.sidebar-section-head .eyebrow { display: inline-flex; align-items: center; gap: 8px; }
+.sidebar-section-head .eyebrow::before { content: ''; width: 14px; height: 8px; background: linear-gradient(100deg, var(--ribbon) 0 62%, var(--ribbon-2) 62%); transform: skewX(-28deg); }
+.auth-logo { height: 44px; width: auto; display: block; align-self: flex-start; }
 
 /* ---------- Shell ---------- */
 .app { display: grid; grid-template-columns: 260px minmax(0, 1fr); height: 100vh; }
