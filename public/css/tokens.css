@@ -1,127 +1,166 @@
 /*
-  Design system MK9 (fonte: DESIGN.md enviado pela equipe).
+  Design system MK9 (fonte: DESIGN.md "ClickUp style" enviado pela equipe em 10/12/2026).
+  Tela clara, tipografia forte, pílulas em todo controle e cor usada com cirurgia:
+  preto-tinta nas ações principais, violeta só na identidade e nos indicadores, azul no foco e nos links.
   Para ajustar a marca, troque os valores abaixo: o resto do app só usa estas variáveis.
 */
 :root {
-  /* Cores base */
-  --color-onyx-canvas: #171721;
-  --color-graphite-card: #1e1e2a;
-  --color-obsidian-button: #272735;
-  --color-slate-border: #70707d;
-  --color-mist-border: #e2e3ed;
-  --color-ash-text: #c3c3cc;
-  --color-ivory-text: #ededf3;
-  --color-cobalt: #5266eb;
-  --color-pure-white: #ffffff;
+  /* Cores base (DESIGN.md) */
+  --color-signal-white: #ffffff;
+  --color-ink-black: #202020;
+  --color-onyx: #090c1d;
+  --color-carbon: #2a2a2a;
+  --color-slate: #646464;
+  --color-ash: #838383;
+  --color-fog: #b3b3b3;
+  --color-cloud: #d4d4d4;
+  --color-bone: #e8e8e8;
+  --color-mist: #f8f9fa;
+  --color-plaster: #e9ebf0;
+  --color-mercury: #eeeeee;
+  --color-brand-violet: #6647f0;
+  --color-signal-blue: #0091ff;
+  --color-emerald: #00c07a;
+  --gradient-rainbow-conic: conic-gradient(from 90deg, rgb(125, 91, 231) 19%, rgb(188, 63, 218) 28%, rgb(250, 36, 206) 37%, rgb(251, 73, 165) 45%, rgb(252, 109, 123) 52%, rgb(253, 132, 97) 55%, rgb(253, 154, 70) 58%, rgb(246, 135, 198) 65%, rgb(163, 160, 224) 80%, rgb(79, 185, 250) 95%, rgb(0, 145, 255) 100%);
 
-  /* Papéis semânticos usados pelo app */
-  --bg: var(--color-onyx-canvas);
-  --surface-1: var(--color-graphite-card);
-  --surface-2: var(--color-obsidian-button);
-  --surface-3: #31313f;
-  --hairline: rgba(226, 227, 237, 0.08);
-  --hairline-strong: rgba(226, 227, 237, 0.16);
-  --text: var(--color-ivory-text);
-  --text-muted: var(--color-ash-text);
-  --text-faint: #8f8f9c;
-  --accent: var(--color-cobalt);
-  --accent-hover: #6375f0;
-  --accent-soft: rgba(82, 102, 235, 0.16);
-  --on-accent: var(--color-pure-white);
-  --border: var(--color-slate-border);
-  --border-strong: var(--color-mist-border);
-  --scrim: rgba(10, 10, 16, 0.66);
-  --scrim-solid: rgba(10, 10, 16, 0.9);
-  --elev: none;
-  --hc-hairline: rgba(226, 227, 237, 0.28);
-  --hc-hairline-strong: rgba(226, 227, 237, 0.5);
-  --hc-text-faint: #b4b4c0;
-  --hc-text-muted: #dcdce4;
-  color-scheme: dark;
+  /* Papéis semânticos usados pelo app (modo claro, o padrão) */
+  --bg: var(--color-signal-white);          /* área de trabalho */
+  --sidebar: var(--color-mist);             /* barra lateral */
+  --inset: var(--color-mist);               /* campos e blocos dentro de cartões */
+  --band: var(--color-plaster);             /* faixa de seção (tela de entrada) */
+  --surface-1: var(--color-signal-white);   /* cartões, listas, modais */
+  --surface-2: #f3f4f6;                     /* preenchimentos suaves e hover */
+  --surface-3: var(--color-bone);
+  --hover: rgba(0, 0, 0, 0.04);             /* hover das pílulas de navegação */
+  --hairline: var(--color-bone);
+  --hairline-strong: var(--color-cloud);
+  --text: var(--color-ink-black);
+  --text-strong: var(--color-onyx);
+  --text-muted: var(--color-slate);
+  --text-faint: var(--color-ash);
+  --cta: var(--color-ink-black);            /* ação principal: pílula preta */
+  --cta-hover: #000000;
+  --on-cta: var(--color-signal-white);
+  --accent: var(--color-brand-violet);      /* marca e indicadores (hoje, contadores, seleção) */
+  --accent-hover: #5536e0;
+  --accent-soft: rgba(102, 71, 240, 0.1);
+  --on-accent: var(--color-signal-white);
+  --focus: var(--color-signal-blue);
+  --link: #0077d6;
+  --border: var(--color-fog);
+  --border-strong: var(--color-slate);
+  --scrim: rgba(9, 12, 29, 0.28);
+  --scrim-solid: rgba(9, 12, 29, 0.6);
+  --elev: rgba(18, 43, 165, 0.04) 0 1px 1px -0.5px, rgba(18, 43, 165, 0.04) 0 3px 3px -1.5px, rgba(18, 43, 165, 0.05) 0 6px 6px -3px, rgba(18, 43, 165, 0.05) 0 12px 12px -6px;
+  --elev-lg: rgba(0, 0, 0, 0.06) 0 1px 3px, rgba(9, 12, 29, 0.12) 0 24px 48px -12px;
+  --hc-hairline: rgba(32, 32, 32, 0.3);
+  --hc-hairline-strong: rgba(32, 32, 32, 0.55);
+  --hc-text-faint: #4f4f4f;
+  --hc-text-muted: #2a2a2a;
+  color-scheme: light;
 
-  /* Sinalização (tons dessaturados para não competir com o cobalto) */
-  --danger: #d98a8a;
-  --warning: #c9a55c;
-  --success: #5fae8f;
-  --prio-urgent: #e07a7a;
-  --prio-high: #c9a55c;
-  --prio-normal: #7d8ce0;
-  --prio-low: #8f8f9c;
+  /* Sinalização */
+  --danger: #d6363c;
+  --warning: #b86e00;
+  --success: #00975f;
+  --prio-urgent: #e5484d;
+  --prio-high: #e08a00;
+  --prio-normal: var(--color-signal-blue);
+  --prio-low: var(--color-ash);
 
-  /* Tipografia */
-  --font-arcadia: 'arcadia', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-arcadiadisplay: 'arcadiaDisplay', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* Tipografia: Plus Jakarta Sans nos títulos, Inter no texto, Sometype Mono nos rótulos */
+  --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Sometype Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --text-caption: 12px;
   --text-body-sm: 14px;
   --text-body: 16px;
   --text-body-lg: 18px;
-  --text-subheading: 21px;
+  --text-subheading: 20px;
   --text-heading-sm: 28px;
-  --text-heading: 32px;
-  --font-weight-w360: 360;
-  --font-weight-regular: 400;
-  --font-weight-w420: 420;
-  --font-weight-w480: 480;
-  --font-weight-w530: 530;
+  --text-heading: 34px;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-button: 650;
+  --fw-bold: 700;
+  --fw-display: 750;
 
-  /* Espaçamento */
+  /* Espaçamento (base 4px) */
   --spacing-4: 4px;
   --spacing-8: 8px;
   --spacing-12: 12px;
   --spacing-16: 16px;
   --spacing-20: 20px;
   --spacing-24: 24px;
+  --spacing-28: 28px;
   --spacing-32: 32px;
   --spacing-40: 40px;
+  --spacing-48: 48px;
   --spacing-56: 56px;
   --spacing-72: 72px;
 
-  /* Movimento */
+  /* Movimento: saída suave como no DESIGN.md, mais as curvas fortes do app */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-settle: cubic-bezier(0.33, 1, 0.68, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   /* Raios */
   --radius-default: 4px;
-  --radius-lg: 8px;
+  --radius-lg: 9px;
   --radius-cards: 12px;
-  --radius-inputs: 32px;
-  --radius-buttons: 32px;
-  --radius-tags: 40px;
+  --radius-images: 16px;
+  --radius-large-cards: 20px;
+  --radius-inputs: 9px;
+  --radius-buttons: 9999px;
+  --radius-tags: 9999px;
 }
 
 /*
-  Modo claro: a mesma marca invertida. Ônix vira o texto, marfim e névoa viram superfícies,
-  o cobalto continua sendo o único destaque. Sinais ficam um tom mais escuros para manter contraste no branco.
+  Modo escuro: os painéis escuros do DESIGN.md (carvão para preto). A ação principal vira a pílula clara (Mist),
+  o violeta clareia um tom para manter contraste.
 */
-:root[data-theme="light"] {
-  --bg: #f4f4f8;
-  --surface-1: var(--color-pure-white);
-  --surface-2: var(--color-ivory-text);
-  --surface-3: var(--color-mist-border);
-  --hairline: rgba(23, 23, 33, 0.08);
-  --hairline-strong: rgba(23, 23, 33, 0.14);
-  --text: var(--color-onyx-canvas);
-  --text-muted: #4a4a57;
-  --text-faint: #6b6b78;
-  --accent: var(--color-cobalt);
-  --accent-hover: #4255d6;
-  --accent-soft: rgba(82, 102, 235, 0.1);
-  --border: #a3a3b0;
-  --border-strong: #4a4a57;
-  --scrim: rgba(23, 23, 33, 0.32);
-  --scrim-solid: rgba(23, 23, 33, 0.6);
-  --elev: 0 1px 2px rgba(23, 23, 33, 0.06), 0 8px 24px rgba(23, 23, 33, 0.1);
-  --danger: #b54848;
-  --warning: #94701f;
-  --success: #2f7d5f;
-  --prio-urgent: #c24646;
-  --prio-high: #94701f;
-  --prio-normal: var(--color-cobalt);
-  --prio-low: #6b6b78;
-  --hc-hairline: rgba(23, 23, 33, 0.3);
-  --hc-hairline-strong: rgba(23, 23, 33, 0.55);
-  --hc-text-faint: #4a4a57;
-  --hc-text-muted: #2a2a35;
-  color-scheme: light;
+:root[data-theme="dark"] {
+  --bg: #111111;
+  --sidebar: #0b0b0b;
+  --inset: #0b0b0b;
+  --band: linear-gradient(rgb(17, 17, 17) 24%, rgb(0, 0, 0));
+  --surface-1: #191919;
+  --surface-2: #232323;
+  --surface-3: var(--color-carbon);
+  --hover: rgba(255, 255, 255, 0.06);
+  --hairline: rgba(255, 255, 255, 0.08);
+  --hairline-strong: rgba(255, 255, 255, 0.14);
+  --text: var(--color-mist);
+  --text-strong: #ffffff;
+  --text-muted: var(--color-fog);
+  --text-faint: #8d8d8d;
+  --cta: var(--color-mist);
+  --cta-hover: #ffffff;
+  --on-cta: var(--color-ink-black);
+  --accent: #8a74f6;
+  --accent-hover: #a08ff8;
+  --accent-soft: rgba(138, 116, 246, 0.16);
+  --on-accent: #ffffff;
+  --focus: #3aa8ff;
+  --link: #4fb9fa;
+  --border: #5a5a5a;
+  --border-strong: var(--color-fog);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --scrim-solid: rgba(0, 0, 0, 0.85);
+  --elev: none;
+  --elev-lg: rgba(0, 0, 0, 0.55) 0 24px 48px -12px;
+  --hc-hairline: rgba(255, 255, 255, 0.3);
+  --hc-hairline-strong: rgba(255, 255, 255, 0.55);
+  --hc-text-faint: #c4c4c4;
+  --hc-text-muted: #e2e2e2;
+  --danger: #ff6b6b;
+  --warning: #f5b544;
+  --success: #3ddc97;
+  --prio-urgent: #ff6b6b;
+  --prio-high: #f5b544;
+  --prio-normal: #4fb9fa;
+  --prio-low: #8d8d8d;
+  color-scheme: dark;
 }

@@ -21,7 +21,7 @@ const store = {
 };
 // ---------- tema (escuro, claro ou o do sistema) ----------
 const lightMq = matchMedia('(prefers-color-scheme: light)');
-export const themePref = () => store.get('theme', 'dark');
+export const themePref = () => store.get('theme', 'light');
 function applyTheme() {
   const pref = themePref();
   const t = pref === 'auto' ? (lightMq.matches ? 'light' : 'dark') : pref;
@@ -29,7 +29,7 @@ function applyTheme() {
   const root = document.documentElement;
   root.classList.add('theme-switching');
   root.dataset.theme = t;
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'light' ? '#f4f4f8' : '#171721');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'light' ? '#ffffff' : '#111111');
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
 }
 export function setTheme(pref) { store.set('theme', pref); applyTheme(); }
