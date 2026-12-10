@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MK9 Tarefas</title>
   <meta name="color-scheme" content="dark light">
-  <meta name="theme-color" content="#171721">
+  <meta name="theme-color" content="#ffffff">
   <script>
     // Aplica o tema antes de desenhar a página, para não piscar
     (function () {
-      var pref = 'dark';
-      try { pref = JSON.parse(localStorage.getItem('mk9:theme')) || 'dark'; } catch (e) {}
+      var pref = 'light';
+      try { pref = JSON.parse(localStorage.getItem('mk9:theme')) || 'light'; } catch (e) {}
       var mq = window.matchMedia('(prefers-color-scheme: light)');
       var t = pref === 'auto' ? (mq.matches ? 'light' : 'dark') : pref;
       document.documentElement.dataset.theme = t;
-      document.querySelector('meta[name=theme-color]').content = t === 'light' ? '#f4f4f8' : '#171721';
+      document.querySelector('meta[name=theme-color]').content = t === 'light' ? '#ffffff' : '#111111';
     })();
   </script>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -25,7 +25,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&family=Plus+Jakarta+Sans:wght@400..800&family=Sometype+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/app.css">
 </head>
