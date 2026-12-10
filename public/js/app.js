@@ -10,7 +10,7 @@ import { welcomeView, bindWelcome } from './welcome.js';
 export const S = {
   me: null, users: [], spaces: [], folders: [], lists: [], tags: [], unread: 0, favorites: [], timer: null,
   route: { name: 'inicio' }, tasks: [], loadingTasks: false, selected: new Set(), timeLog: [],
-  filters: { q: '', assignees: [], priorities: [], showDone: true, sort: 'manual', group: 'status' },
+  filters: { q: '', assignees: [], priorities: [], spaces: [], showDone: true, sort: 'manual', group: 'status' },
   tlStart: null,
   calMonth: (() => { const d = new Date(); d.setDate(1); return d; })(),
   config: {},
@@ -52,7 +52,7 @@ export const spaceById = (id) => S.spaces.find((s) => s.id === id);
 export const tagById = (id) => S.tags.find((t) => t.id === id);
 export const folderById = (id) => S.folders.find((f) => f.id === id);
 // Rotas que mostram tarefas com as visões Lista / Quadro / Calendário / Linha do tempo
-const TASK_ROUTES = ['lista', 'espaco', 'pasta', 'minhas'];
+const TASK_ROUTES = ['lista', 'espaco', 'pasta', 'minhas', 'agenda'];
 export function fmtMinutes(m) {
   m = Math.round(m || 0);
   if (m < 60) return `${m}min`;
@@ -98,7 +98,7 @@ function tasksQuery() {
   if (r.name === 'espaco') return `space_id=${encodeURIComponent(r.id)}`;
   if (r.name === 'pasta') return `folder_id=${encodeURIComponent(r.id)}`;
   if (r.name === 'minhas') return 'assignee=me';
-  if (r.name === 'inicio' || r.name === 'carga') return '';
+  if (r.name === 'inicio' || r.name === 'carga' || r.name === 'agenda') return '';
   return null;
 }
 let tasksSeq = 0;
@@ -145,7 +145,7 @@ export async function createTask(data) {
     const r = S.route;
     const belongs = r.name === 'inicio' || (r.name === 'lista' && t.list_id === r.id)
       || (r.name === 'espaco' && listById(t.list_id)?.space_id === r.id) || (r.name === 'pasta' && listById(t.list_id)?.folder_id === r.id)
-      || (r.name === 'minhas' && t.assignees.includes(S.me.id)) || r.name === 'carga';
+      || (r.name === 'minhas' && t.assignees.includes(S.me.id)) || r.name === 'carga' || r.name === 'agenda';
     if (belongs) S.tasks.push(t);
   }
   renderContent();
@@ -215,7 +215,7 @@ export function pickTags(anchor, task, onDone) {
 }
 
 // ---------- roteamento ----------
-const ROUTE_NAMES = ['inicio', 'entrada', 'minhas', 'carga', 'membros', 'perfil', 'pecas', 'lista', 'espaco', 'pasta'];
+const ROUTE_NAMES = ['inicio', 'entrada', 'minhas', 'carga', 'membros', 'perfil', 'pecas', 'agenda', 'lista', 'espaco', 'pasta'];
 const VIEW_NAMES = ['lista', 'quadro', 'calendario', 'linha'];
 function parseHash() {
   const raw = location.hash.replace(/^#\/?/, '');
@@ -225,7 +225,9 @@ function parseHash() {
   // Endereço desconhecido cai no Início, e visão desconhecida cai na Lista, em vez de uma tela vazia
   const name = ROUTE_NAMES.includes(parts[0]) ? parts[0] : 'inicio';
   const saved = parts[2] || store.get('view:' + parts[1], 'lista');
-  return { name, id: parts[1], view: VIEW_NAMES.includes(saved) ? saved : 'lista', task: params.get('tarefa') };
+  // O Calendário geral é sempre a visão de calendário, com as tarefas de todos os espaços
+  const view = name === 'agenda' ? 'calendario' : VIEW_NAMES.includes(saved) ? saved : 'lista';
+  return { name, id: name === 'agenda' ? undefined : parts[1], view, task: params.get('tarefa') };
 }
 export function go(hash) { location.hash = hash; }
 export function routeHash(r = S.route) {
@@ -340,6 +342,7 @@ export function renderSidebar() {
       ${navItem('carga', 'chart', 'Carga da equipe')}
       ${navItem('membros', 'users', 'Equipe')}
       ${navItem('pecas', 'image', 'Peças')}
+      ${navItem('agenda', 'calendar', 'Calendário')}
     </nav>
     <div class="sidebar-scroll">
       ${favLists.length ? `<div class="sidebar-section"><div class="sidebar-section-head"><span class="eyebrow">Favoritos</span></div>
@@ -430,6 +433,7 @@ function renderTop() {
     actions = `<button class="icon-btn" data-act="folder-menu" data-id="${f.id}" aria-label="Opções da pasta">${icon('more')}</button>`;
     hasViews = true;
   } else if (r.name === 'minhas') { title = 'Minhas tarefas'; crumbs = 'Atribuídas a você'; hasViews = true; }
+  else if (r.name === 'agenda') { title = 'Calendário'; crumbs = 'Todas as tarefas, de todos os espaços e de todas as pessoas'; hasViews = true; }
   const titled = TASK_ROUTES.includes(r.name);
   top.innerHTML = titled ? `${burger}<div style="min-width:0;flex:1"><div class="crumbs">${crumbs}</div><div class="page-title"><h1 class="h-section" style="display:flex;align-items:center;gap:10px">${title}</h1>${actions}</div></div>
     <button class="btn btn-primary" data-act="new-task" aria-label="Nova tarefa">${icon('plus', 'sm')}<span class="btn-label">Nova tarefa</span></button>` : `${burger}`;
@@ -437,18 +441,20 @@ function renderTop() {
   if (!hasViews) { tb.innerHTML = ''; return; }
   const f = S.filters;
   const view = r.view;
+  const agenda = r.name === 'agenda';
   tb.innerHTML = `<div class="toolbar">
-    <div class="tabs" role="tablist">
+    ${agenda ? '' : `<div class="tabs" role="tablist">
       ${[['lista', 'list', 'Lista'], ['quadro', 'board', 'Quadro'], ['calendario', 'calendar', 'Calendário'], ['linha', 'timeline', 'Linha do tempo']].map(([v, ic, label]) =>
         `<a class="tab ${view === v ? 'on' : ''}" role="tab" href="${r.name === 'minhas' ? `#/minhas/_/${v}` : `#/${r.name}/${r.id}/${v}`}">${icon(ic, 'sm')}${label}</a>`).join('')}
-    </div>
+    </div>`}
     <span class="spacer"></span>
     <div class="filters">
     <div class="filter-search">${icon('search', 'sm')}<input class="input" data-filter-q placeholder="Filtrar tarefas" value="${esc(f.q)}" aria-label="Filtrar tarefas"></div>
     <button class="chip-btn ${f.assignees.length ? 'on' : ''}" data-act="filter-assignee">${icon('user', 'sm')}Responsável${f.assignees.length ? ` · ${f.assignees.length}` : ''}</button>
+    ${agenda ? `<button class="chip-btn ${f.spaces.length ? 'on' : ''}" data-act="filter-space">${icon('folder', 'sm')}Espaço${f.spaces.length ? ` · ${f.spaces.length}` : ''}</button>` : ''}
     <button class="chip-btn ${f.priorities.length ? 'on' : ''}" data-act="filter-priority">${icon('flag', 'sm')}Prioridade${f.priorities.length ? ` · ${f.priorities.length}` : ''}</button>
     ${view === 'lista' ? `<button class="chip-btn ${f.group !== 'status' ? 'on' : ''}" data-act="group">${icon('layers', 'sm')}Agrupar: ${GROUPS[f.group]}</button>` : ''}
-    <button class="chip-btn ${f.sort !== 'manual' ? 'on' : ''}" data-act="sort">${icon('sort', 'sm')}${{ manual: 'Ordem manual', due: 'Prazo', priority: 'Prioridade', title: 'Nome', created: 'Mais recentes' }[f.sort]}</button>
+    ${agenda ? '' : `<button class="chip-btn ${f.sort !== 'manual' ? 'on' : ''}" data-act="sort">${icon('sort', 'sm')}${{ manual: 'Ordem manual', due: 'Prazo', priority: 'Prioridade', title: 'Nome', created: 'Mais recentes' }[f.sort]}</button>`}
     <button class="chip-btn ${f.showDone ? '' : 'on'}" data-act="toggle-done">${icon('check', 'sm')}${f.showDone ? 'Ocultar concluídas' : 'Mostrando abertas'}</button>
     </div>
   </div>`;
@@ -466,6 +472,7 @@ function filtered(tasks) {
   if (q) out = out.filter((t) => t.title.toLowerCase().includes(q) || (t.description || '').toLowerCase().includes(q));
   if (f.assignees.length) out = out.filter((t) => f.assignees.some((a) => a === '__none' ? !t.assignees.length : t.assignees.includes(a)));
   if (f.priorities.length) out = out.filter((t) => f.priorities.includes(t.priority || '__none'));
+  if (f.spaces.length && S.route.name === 'agenda') out = out.filter((t) => f.spaces.includes(listById(t.list_id)?.space_id));
   if (!f.showDone) out = out.filter((t) => !isDone(t));
   return sortTasks(out);
 }
@@ -827,6 +834,26 @@ function showGEvent(el, e) {
 
 // No celular, a grade do mês vira um mês compacto com pontos + a agenda do dia escolhido (como o Calendário do iPhone)
 export const phone = matchMedia('(max-width: 640px)');
+// No Calendário geral a tarefa aparece no prazo (entrega) e também no início, quando ele existe (ação).
+// Nas listas continua só o prazo, como antes.
+function calByDay(tasks) {
+  const byDay = {};
+  for (const t of tasks) if (t.due_date) (byDay[t.due_date] ||= []).push(t);
+  if (S.route.name === 'agenda') {
+    for (const t of tasks) if (t.start_date && t.start_date !== t.due_date) (byDay[t.start_date] ||= []).push(t);
+    for (const k in byDay) byDay[k].sort((a, b) => (a.due_date === k) - (b.due_date === k) || (PRIO_RANK[a.priority] ?? 9) - (PRIO_RANK[b.priority] ?? 9));
+  }
+  return byDay;
+}
+const PRIO_RANK = { urgent: 0, high: 1, normal: 2, low: 3 };
+function calChip(t, day, agenda) {
+  const start = agenda && t.start_date === day && t.due_date !== day;
+  const space = agenda ? spaceById(listById(t.list_id)?.space_id) : null;
+  const color = space ? space.color : statusOf(t).color;
+  const where = space ? `${space.name} › ${listById(t.list_id)?.name || ''}` : '';
+  const who = agenda && t.assignees.length ? avatars(t.assignees, 2) : '';
+  return `<div class="cal-task ${isDone(t) ? 'done' : ''} ${start ? 'start' : ''}" data-task="${t.id}" ${start ? '' : `data-drag="${t.id}" draggable="true"`} style="--c:${esc(color)}" title="${esc((start ? 'Início: ' : agenda ? 'Entrega: ' : '') + t.title + (where ? ' · ' + where : ''))}"><span class="dot"></span>${start ? '<span class="cal-kind">Início</span>' : ''}<span class="ellipsis">${esc(t.title)}</span>${who}</div>`;
+}
 function calendarView() {
   if (phone.matches) return calendarAgenda();
   const tasks = filtered(S.tasks);
@@ -836,12 +863,12 @@ function calendarView() {
   const days = [];
   for (let i = 0; i < 42; i++) { const d = new Date(start); d.setDate(start.getDate() + i); days.push(d); }
   if (days[35].getMonth() !== m.getMonth()) days.length = 35;
-  const byDay = {};
-  for (const t of tasks) if (t.due_date) (byDay[t.due_date] ||= []).push(t);
+  const byDay = calByDay(tasks);
   const gDay = gByDay(gEventsFor(ymd(days[0]), ymd(days[days.length - 1])));
+  const agenda = S.route.name === 'agenda', cap = agenda ? 5 : 4;
   const noDate = tasks.filter((t) => !t.due_date && !isDone(t)).length;
   const t0 = today();
-  const canAdd = S.route.name !== 'minhas' ? defaultListForView() : S.lists[0];
+  const canAdd = ['minhas', 'agenda'].includes(S.route.name) ? S.lists[0] : defaultListForView();
   return `<div class="cal">
     <div class="cal-head">
       <button class="icon-btn" data-act="cal-prev" aria-label="Mês anterior">${icon('chevronLeft')}</button>
@@ -851,14 +878,15 @@ function calendarView() {
       <span class="spacer" style="flex:1"></span>
       ${noDate ? `<span class="caption faint">${noDate} tarefa${noDate > 1 ? 's' : ''} aberta${noDate > 1 ? 's' : ''} sem prazo</span>` : ''}
     </div>
+    ${agenda ? `<div class="cal-legend">${S.spaces.map((sp) => `<span><i style="background:${esc(sp.color)}"></i>${esc(sp.name)}</span>`).join('')}<span class="cal-legend-kind"><b class="cal-kind">Início</b>começo da execução · sem marca: entrega</span></div>` : ''}
     <div class="cal-grid">
       ${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d) => `<div class="cal-dow">${d}</div>`).join('')}
       ${days.map((d) => {
         const k = ymd(d), list = byDay[k] || [], gl = gDay[k] || [];
-        const nT = Math.min(list.length, 4), nG = Math.min(gl.length, Math.max(0, 4 - nT)), extra = list.length - nT + gl.length - nG;
+        const nT = Math.min(list.length, cap), nG = Math.min(gl.length, Math.max(0, cap - nT)), extra = list.length - nT + gl.length - nG;
         return `<div class="cal-day ${d.getMonth() !== m.getMonth() ? 'other' : ''} ${k === t0 ? 'today' : ''}" data-drop-date="${k}">
           <div class="day-head"><span class="n">${d.getDate()}</span>${canAdd ? `<button class="icon-btn" data-act="cal-add" data-date="${k}" aria-label="Adicionar tarefa em ${k}">${icon('plus', 'sm')}</button>` : ''}</div>
-          ${list.slice(0, nT).map((t) => `<div class="cal-task ${isDone(t) ? 'done' : ''}" data-task="${t.id}" data-drag="${t.id}" draggable="true" style="--c:${esc(statusOf(t).color)}"><span class="dot"></span><span class="ellipsis">${esc(t.title)}</span></div>`).join('')}
+          ${list.slice(0, nT).map((t) => calChip(t, k, agenda)).join('')}
           ${gl.slice(0, nG).map((e) => gChip(e)).join('')}
           ${extra > 0 ? `<button class="cal-more" data-act="cal-more" data-date="${k}">+${extra} mais</button>` : ''}
         </div>`;
@@ -875,13 +903,12 @@ function calendarAgenda() {
   const days = [];
   for (let i = 0; i < 42; i++) { const d = new Date(start); d.setDate(start.getDate() + i); days.push(d); }
   if (days[35].getMonth() !== m.getMonth()) days.length = 35;
-  const byDay = {};
-  for (const t of tasks) if (t.due_date) (byDay[t.due_date] ||= []).push(t);
+  const byDay = calByDay(tasks);
   const gDay = gByDay(gEventsFor(ymd(days[0]), ymd(days[days.length - 1])));
   const inMonth = (k) => k.slice(0, 7) === ymd(first).slice(0, 7);
   const sel = S.calSel && inMonth(S.calSel) ? S.calSel : inMonth(t0) ? t0 : ymd(first);
   const list = byDay[sel] || [];
-  const canAdd = S.route.name !== 'minhas' ? defaultListForView() : S.lists[0];
+  const canAdd = ['minhas', 'agenda'].includes(S.route.name) ? S.lists[0] : defaultListForView();
   const wd = new Date(sel + 'T12:00:00');
   const label = `${['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][wd.getDay()]}, ${fmtDate(sel)}`;
   return `<div class="cal cal-phone">
@@ -1772,6 +1799,11 @@ const ACTIONS = {
     items: () => Object.entries({ manual: 'Ordem manual', due: 'Prazo', priority: 'Prioridade', title: 'Nome', created: 'Mais recentes' }).map(([k, v]) => ({ id: k, selected: S.filters.sort === k, html: v })),
     onPick: (id) => { S.filters.sort = id; renderTop(); renderContent(); },
   }),
+  'filter-space': (el) => menuPopover(el, {
+    multi: true,
+    items: () => S.spaces.map((s) => ({ id: s.id, selected: S.filters.spaces.includes(s.id), html: `<span class="space-chip" style="background:${esc(s.color)}">${esc(initials(s.name)[0])}</span><span class="ellipsis">${esc(s.name)}</span>` })),
+    onPick: (id) => { const a = S.filters.spaces; S.filters.spaces = a.includes(id) ? a.filter((x) => x !== id) : [...a, id]; renderTop(); renderContent(); },
+  }),
   'toggle-done': () => { S.filters.showDone = !S.filters.showDone; renderTop(); renderContent(); },
   'cal-prev': () => { S.calMonth = new Date(S.calMonth.getFullYear(), S.calMonth.getMonth() - 1, 1); renderContent(); },
   'cal-next': () => { S.calMonth = new Date(S.calMonth.getFullYear(), S.calMonth.getMonth() + 1, 1); renderContent(); },
@@ -1779,7 +1811,7 @@ const ACTIONS = {
   'cal-add': (el) => {
     const date = el.dataset.date;
     const list = S.route.name === 'minhas' ? null : defaultListForView();
-    if (!list) { newTaskDialog({ due_date: date, mine: true }); return; }
+    if (!list) { newTaskDialog({ due_date: date, mine: S.route.name === 'minhas' }); return; }
     openPopover(el, (p) => {
       p.innerHTML = `<div class="pop-search"><input class="input input-sm" placeholder="Nova tarefa em ${esc(fmtDate(date))}"></div>`;
       const inp = p.querySelector('input');
