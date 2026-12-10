@@ -1,7 +1,7 @@
 /*
   Design system MK9 (fonte: DESIGN.md "ClickUp style" enviado pela equipe em 10/12/2026).
   Tela clara, tipografia forte, pílulas em todo controle e cor usada com cirurgia:
-  preto-tinta nas ações principais; as cores da marca MK9 (azul-ciano do logo, marinho, magenta das peças)
+  preto-tinta nas ações principais; as cores da marca MK9 (azul-ciano do logo e marinho)
   ficam na identidade, nos indicadores, no foco e nos links.
   Para ajustar a marca, troque os valores abaixo: o resto do app só usa estas variáveis.
 */
@@ -22,15 +22,13 @@
   --color-brand-violet: #6647f0;
   --color-signal-blue: #0091ff;
 
-  /* Marca MK9 (cores tiradas das peças oficiais: logo ciano, nome em marinho, fundo magenta) */
+  /* Marca MK9 (cores do logo: ciano e azul da fita, marinho do nome) */
   --mk9-cyan: #2eb4e0;
   --mk9-blue: #1677b8;
   --mk9-navy: #1b4d92;
-  --mk9-magenta: #b923a3;
-  --mk9-plum: #9e0982;
-  --mk9-purple: #5d4b7d;
+  --mk9-deep: #0d2a55;
   --mk9-gradient: linear-gradient(135deg, var(--mk9-cyan) 0%, var(--mk9-blue) 55%, var(--mk9-navy) 100%);
-  --mk9-gradient-hot: linear-gradient(150deg, var(--mk9-magenta) 0%, var(--mk9-plum) 58%, #6b0a5a 100%);
+  --mk9-gradient-deep: linear-gradient(150deg, var(--mk9-navy) 0%, #143c78 50%, var(--mk9-deep) 100%);
   --color-emerald: #00c07a;
   --gradient-rainbow-conic: conic-gradient(from 90deg, rgb(125, 91, 231) 19%, rgb(188, 63, 218) 28%, rgb(250, 36, 206) 37%, rgb(251, 73, 165) 45%, rgb(252, 109, 123) 52%, rgb(253, 132, 97) 55%, rgb(253, 154, 70) 58%, rgb(246, 135, 198) 65%, rgb(163, 160, 224) 80%, rgb(79, 185, 250) 95%, rgb(0, 145, 255) 100%);
 

@@ -81,11 +81,11 @@ svg.i.lg { width: 20px; height: 20px; }
 .auth { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .auth-hero {
   position: relative; overflow: hidden; padding: var(--spacing-56); display: flex; flex-direction: column; justify-content: space-between;
-  background: var(--mk9-gradient-hot); color: #fff; isolation: isolate;
+  background: var(--mk9-gradient-deep); color: #fff; isolation: isolate;
 }
-.auth-hero::before { content: ''; position: absolute; inset: -20% -30% auto auto; width: 70%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgba(46,180,224,0.38), transparent); z-index: -1; }
+.auth-hero::before { content: ''; position: absolute; inset: -20% -30% auto auto; width: 70%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgba(46,180,224,0.45), transparent); z-index: -1; }
 .auth-hero::after { content: ''; position: absolute; left: -10%; right: -10%; bottom: 18%; height: 120px; z-index: -1; opacity: 0.5;
-  background: repeating-linear-gradient(-62deg, transparent 0 46px, rgba(255,255,255,0.10) 46px 48px, transparent 48px 96px); transform: skewY(-8deg); }
+  background: repeating-linear-gradient(-62deg, transparent 0 46px, rgba(46,180,224,0.22) 46px 48px, transparent 48px 96px); transform: skewY(-8deg); }
 .auth-hero p, .auth-hero .faint { color: rgba(255,255,255,0.82); }
 .auth-hero h1 em { font-style: normal; color: #bfe9f8; }
 .auth-hero h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(40px, 5vw, 72px); line-height: 1.04; letter-spacing: -0.04em; word-spacing: 0.06em; margin: 0 0 var(--spacing-20); max-width: 12ch; }
@@ -102,9 +102,9 @@ svg.i.lg { width: 20px; height: 20px; }
 .brand-name { display: flex; flex-direction: column; line-height: 1.15; }
 .brand-name small { margin-top: 3px; color: var(--text-faint); font-family: var(--font-body); font-size: 9px; font-weight: var(--fw-medium); letter-spacing: 0.32em; text-transform: uppercase; }
 .brand small { color: var(--text-faint); font-family: var(--font-body); font-weight: var(--fw-regular); letter-spacing: 0; }
-/* Assinatura MK9: fita fina com as cores das peças no topo da barra lateral */
+/* Assinatura MK9: fita fina com as cores do logo no topo da barra lateral */
 .sidebar { position: relative; }
-.sidebar::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--mk9-magenta), var(--mk9-purple) 45%, var(--mk9-cyan)); pointer-events: none; }
+.sidebar::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--mk9-navy), var(--mk9-blue) 50%, var(--mk9-cyan)); pointer-events: none; }
 /* Logotipo tipográfico MK9 (até chegar o arquivo oficial) */
 .mk9-logo { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 6px; color: #fff; }
 .mk9-logo b { font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: 56px; line-height: 0.9; letter-spacing: -0.05em; background: linear-gradient(120deg, #ffffff 30%, #bfe9f8); -webkit-background-clip: text; background-clip: text; color: transparent; }

@@ -7,9 +7,9 @@ const FONT = "'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Robo
 
 // Paletas a partir do design system (tokens.css). O cobalto é o único destaque.
 const THEMES = {
-  magenta: {
-    label: 'Magenta MK9', bg: '#9e0982', bg2: '#b923a3', glow: 'rgba(46, 180, 224, 0.30)', glow2: 'rgba(60, 4, 52, 0.34)',
-    text: '#ffffff', muted: 'rgba(255,255,255,0.84)', faint: 'rgba(255,255,255,0.66)', strap: '#5d4b7d', strapInk: 'rgba(255,255,255,0.55)', hairline: 'rgba(255,255,255,0.24)', dot: '#2eb4e0',
+  mk9: {
+    label: 'Azul MK9', bg: '#0d2a55', bg2: '#1b4d92', glow: 'rgba(46, 180, 224, 0.34)', glow2: 'rgba(5, 18, 40, 0.4)',
+    text: '#ffffff', muted: 'rgba(255,255,255,0.84)', faint: 'rgba(255,255,255,0.66)', strap: '#2eb4e0', strapInk: 'rgba(255,255,255,0.55)', hairline: 'rgba(255,255,255,0.24)', dot: '#2eb4e0',
   },
   onyx: {
     label: 'Ônix', bg: '#171721', glow: 'rgba(82, 102, 235, 0.34)', glow2: 'rgba(82, 102, 235, 0.10)',
@@ -26,7 +26,7 @@ const GREET = { a: 'Seja muito bem-vinda', o: 'Seja muito bem-vindo', e: 'Boas-v
 const MONTHS = ['jan.', 'fev.', 'mar.', 'abr.', 'maio', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.'];
 
 const st = {
-  name: '', role: '', unit: '', gender: 'a', theme: 'magenta',
+  name: '', role: '', unit: '', gender: 'a', theme: 'mk9',
   since: (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; })(),
   img: null, zoom: 1, px: 0.5, py: 0.38, fromUser: null,
 };
