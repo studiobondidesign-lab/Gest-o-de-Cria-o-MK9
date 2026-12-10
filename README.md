@@ -64,7 +64,7 @@ Cada pessoa gera um **token pessoal** em **Meu perfil › Agentes** e conecta o 
 
 Ferramentas: `resumo_do_dia`, `listar_tarefas`, `ver_tarefa`, `criar_tarefa`, `alterar_tarefa` (status, prazo, prioridade, lista, responsáveis), `comentar` (com @menções), `listar_pessoas`, `listar_listas`, `ver_avisos`, `marcar_avisos_lidos`. Aceitam nomes no lugar de ids (lista "Projetos", status "em revisão", pessoa "Giovanna", prioridade "alta") e datas como `2026-12-16`, `16/12`, `hoje` ou `amanhã`.
 
-No Muse: copie a mensagem pronta do perfil, cole no chat do app do Muse e, quando ele pedir a credencial, cole o token. O token pode ser revogado a qualquer momento no mesmo lugar.
+No Muse: use o **app do Muse** (pelo WhatsApp não abre o campo seguro). Cole a mensagem pronta do perfil no chat, toque em **Conectar** no cartão que ele mostra e cole o token no campo **Chave da API**. Token colado no chat não funciona: o Muse descarta segredos escritos na conversa. Depois de conectado, o Muse do WhatsApp também usa o MK9. O token pode ser revogado a qualquer momento no mesmo lugar.
 
 ## Publicar
 
