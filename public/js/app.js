@@ -1272,7 +1272,8 @@ function profileView() {
 function agentMessage() {
   return `Crie um conector personalizado (custom connector) para o MK9 Tarefas, a ferramenta de gestão da Criação MK9.
 Servidor MCP: ${location.origin}/api/mcp
-Autenticação: token Bearer no cabeçalho Authorization. Quando pedir a credencial, eu colo meu token.
+Autenticação: token Bearer no cabeçalho Authorization (também aceita X-API-Key). Quando pedir a credencial, eu colo meu token.
+Se o conector só aceitar um endereço, use ${location.origin}/api/mcp/MEU_TOKEN (troque MEU_TOKEN pelo token).
 Se preferir a API REST, a documentação OpenAPI está em ${location.origin}/api/v1/openapi.json
 Depois de conectar, me mande o resumo do dia: o que está atrasado, o que vence hoje e meus avisos.`;
 }

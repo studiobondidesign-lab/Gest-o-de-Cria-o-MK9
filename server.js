@@ -1000,6 +1000,17 @@ function serveStatic(req, res, pathname) {
   fs.createReadStream(file).pipe(res);
 }
 
+// Acha o token mk9_… em qualquer lugar onde o agente costuma mandar
+function agentToken(req, url, fromPath) {
+  const h = req.headers;
+  const auth = String(h.authorization || '').trim();
+  let basic = '';
+  if (/^basic\s+/i.test(auth)) { try { basic = Buffer.from(auth.replace(/^basic\s+/i, ''), 'base64').toString('utf8'); } catch {} }
+  const text = [fromPath, auth, basic, h['x-api-key'], h['x-api-token'], h['api-key'], h['x-mk9-token'],
+    url.searchParams.get('token'), url.searchParams.get('api_key'), url.searchParams.get('key')].filter(Boolean).join(' ');
+  return /mk9_[A-Za-z0-9_-]{20,}/.exec(text)?.[0] || null;
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   res.gzipOk = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
@@ -1007,18 +1018,33 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Referrer-Policy', 'same-origin');
   if (!url.pathname.startsWith('/api/')) return serveStatic(req, res, url.pathname);
   try {
-    // Agentes (Muse etc.) entram com token pessoal, e só nas rotas feitas para eles
-    const bearer = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization || '')?.[1];
+    // Agentes (Muse etc.) entram com token pessoal, e só nas rotas feitas para eles.
+    // Cada agente manda o token de um jeito: "Authorization: Bearer", sem "Bearer", "Token", Basic, X-API-Key,
+    // ?token= ou no fim do endereço (/api/mcp/mk9_…). Aceita todos.
+    const inPath = /^\/api\/mcp\/(mk9_[\w-]+)$/.exec(url.pathname);
+    if (inPath) url.pathname = '/api/mcp';
     const agentPath = url.pathname === '/api/mcp' || url.pathname.startsWith('/api/v1/');
+    if (agentPath) {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Accept, X-API-Key, Mcp-Session-Id, Mcp-Protocol-Version');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
+      res.setHeader('Access-Control-Expose-Headers', 'WWW-Authenticate, Mcp-Session-Id');
+      if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+    }
+    const bearer = agentPath ? agentToken(req, url, inPath?.[1]) : null;
     let tokenUser = null;
-    if (bearer && agentPath) {
+    if (bearer) {
       tokenUser = agent.userFromToken(bearer);
       if (!tokenUser) { res.setHeader('WWW-Authenticate', 'Bearer realm="mk9"'); throw new HttpError(401, 'Token inválido ou revogado. Gere outro em Meu perfil › Agentes.'); }
     }
-    if (agentPath && !tokenUser && !bearer && !parseCookies(req).mk9_session && url.pathname !== '/api/v1/openapi.json') {
+    const noToken = () => {
+      const got = ['authorization', 'x-api-key', 'x-api-token', 'api-key'].filter((h) => req.headers[h]);
+      console.warn(`[agente] 401 em ${req.method} ${url.pathname}: cabeçalhos ${got.join(', ') || 'nenhum'}; authorization começa com "${String(req.headers.authorization || '').slice(0, 7)}"`);
       res.setHeader('WWW-Authenticate', 'Bearer realm="mk9"');
-      throw new HttpError(401, 'Envie o token no cabeçalho Authorization: Bearer mk9_…');
-    }
+      return new HttpError(401, `Token não encontrado na requisição (cabeçalhos de autenticação recebidos: ${got.join(', ') || 'nenhum'}). ` +
+        'Envie "Authorization: Bearer mk9_…", ou "X-API-Key: mk9_…", ou use o endereço /api/mcp/SEU_TOKEN.');
+    };
+    if (agentPath && !tokenUser && !parseCookies(req).mk9_session && url.pathname !== '/api/v1/openapi.json' && !(url.pathname === '/api/mcp' && req.method !== 'POST')) throw noToken();
     // Proteção CSRF simples: requisições que alteram dados precisam vir do próprio app (o token não depende de cookie)
     if (req.method !== 'GET' && !tokenUser && req.headers['x-requested-with'] !== 'mk9' && url.pathname !== '/api/google/webhook') throw new HttpError(403, 'Requisição bloqueada');
     for (const r of routes) {
@@ -1028,8 +1054,7 @@ const server = http.createServer(async (req, res) => {
       const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
       const user = tokenUser || currentUser(req);
       if (r.auth && !user) {
-        if (agentPath) res.setHeader('WWW-Authenticate', 'Bearer realm="mk9"');
-        throw new HttpError(401, agentPath ? 'Envie o token no cabeçalho Authorization: Bearer mk9_…' : 'Faça login para continuar');
+        throw agentPath ? noToken() : new HttpError(401, 'Faça login para continuar');
       }
       if (user && !tokenUser) google?.note(req);
       const out = await r.handler({ req, res, url, params, user });
