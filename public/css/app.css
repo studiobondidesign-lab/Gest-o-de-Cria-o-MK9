@@ -754,6 +754,11 @@ button.status-pill:hover { background: color-mix(in srgb, var(--c) 28%, transpar
 
 /* ── Google Agenda conectado ── */
 .g-panel { display:flex; flex-direction:column; gap:16px; }
+.ag-panel { display:flex; flex-direction:column; gap:16px; }
+.ag-new { display:flex; flex-direction:column; gap:8px; }
+.ag-list:empty { display:none; }
+.ag-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid var(--hairline); }
+.ag-row:last-child { border-bottom:1px solid var(--hairline); }
 .g-head { display:flex; gap:12px; align-items:flex-start; }
 .g-head .h-card { margin-bottom:2px; }
 .g-logo { flex:none; width:36px; height:36px; border-radius:10px; display:grid; place-items:center; background: color-mix(in oklab, var(--accent) 16%, transparent); color: var(--accent); }

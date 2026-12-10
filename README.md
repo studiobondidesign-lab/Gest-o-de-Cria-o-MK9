@@ -55,6 +55,17 @@ Para ligar, crie um ID do cliente OAuth no Google Cloud (tipo **Aplicativo da We
 
 Sem essas variáveis, o perfil mostra só o link de agenda (iCal), que funciona em qualquer app de agenda mas é somente leitura.
 
+## Agentes de IA (Muse da Meta, ChatGPT, Claude)
+
+Cada pessoa gera um **token pessoal** em **Meu perfil › Agentes** e conecta o assistente que usa. O agente age em nome dela, com o mesmo acesso, e tudo que ele faz aparece na atividade e gera os avisos normais.
+
+- **MCP** (o jeito mais fácil para Muse, Claude e ChatGPT): `https://SEU-ENDERECO/api/mcp`, com o cabeçalho `Authorization: Bearer mk9_…`.
+- **REST**: rotas em `/api/v1`, descritas em `/api/v1/openapi.json` (pública).
+
+Ferramentas: `resumo_do_dia`, `listar_tarefas`, `ver_tarefa`, `criar_tarefa`, `alterar_tarefa` (status, prazo, prioridade, lista, responsáveis), `comentar` (com @menções), `listar_pessoas`, `listar_listas`, `ver_avisos`, `marcar_avisos_lidos`. Aceitam nomes no lugar de ids (lista "Projetos", status "em revisão", pessoa "Giovanna", prioridade "alta") e datas como `2026-12-16`, `16/12`, `hoje` ou `amanhã`.
+
+No Muse: copie a mensagem pronta do perfil, cole no chat do app do Muse e, quando ele pedir a credencial, cole o token. O token pode ser revogado a qualquer momento no mesmo lugar.
+
 ## Publicar
 
 ### Render (recomendado)
