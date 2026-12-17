@@ -348,6 +348,7 @@ export function renderSidebar() {
     </nav>
     <div class="sidebar-scroll">
       <div class="sidebar-section"><div class="sidebar-section-head"><span class="eyebrow">MK9 360</span></div>
+        ${navItem('painel', 'chart', 'Painel da operação')}
         ${navItem('esteira', 'board', 'Esteira de demandas')}
         ${navItem('mural', 'comment', 'Mural de andamentos')}
         ${navItem('hoje', 'clock', 'Visão do dia')}

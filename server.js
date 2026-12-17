@@ -12,6 +12,7 @@ import { setupEsteira } from './esteira.js';
 import { setupOrcamento } from './orcamento.js';
 import { setupProducao } from './producao.js';
 import { setupAcoes } from './acoes.js';
+import { setupPainel } from './painel.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -407,6 +408,7 @@ const esteira = setupEsteira({ db, route, broadcast, now, uid, HttpError, readJs
 const quote = setupOrcamento({ db, route, core: esteira.core, now, uid, HttpError, readJson, readBody, publicUrl, clientIp, uploadDir: UPLOAD_DIR, maxUpload: MAX_UPLOAD });
 const producao = setupProducao({ db, route, core: esteira.core, quote, now, uid, HttpError, readJson });
 const acoes = setupAcoes({ db, route, core: esteira.core, quote, now, uid, HttpError, readJson });
+setupPainel({ db, route, core: esteira.core, quote });
 const agent = setupAgent({ db, route, invoke, now, HttpError, readJson, publicUrl, extraTools: [...esteira.tools, ...producao.tools, ...acoes.tools] });
 
 route('PATCH', '/api/me', async ({ req, user }) => {

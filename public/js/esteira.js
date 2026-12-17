@@ -2,11 +2,12 @@
 // Mural de andamentos, visão do dia, modelos de pedido e cadastro de clientes.
 import { esc, icon, api, toast, fail, dialog, confirmDialog, fmtDate, today, addDays, timeAgo, MONTHS_FULL, ymd } from './ui.js';
 import { S, userById, avatar, go } from './app.js';
+import { PAINEL_ROUTES, painelPage, initPainel } from './painel.js';
 import { ACOES_ROUTES, ACOES_EVENTS, acaoFichaHtml, acoesPage, initAcoes } from './acoes.js';
 import { PROD_ROUTES, PROD_EVENTS, prodFichaHtml, prodPage, initProd } from './producao.js';
 import { quoteHtml, filesHtml, bindQuote, QUOTE_EVENTS, rulesHtml, saveRules, brl } from './orcamento.js';
 
-export const ESTEIRA_ROUTES = ['esteira', 'mural', 'hoje', 'modelos', ...PROD_ROUTES, ...ACOES_ROUTES];
+export const ESTEIRA_ROUTES = ['esteira', 'mural', 'hoje', 'modelos', ...PROD_ROUTES, ...ACOES_ROUTES, ...PAINEL_ROUTES];
 const SUBVIEWS = [['quadro', 'board', 'Quadro'], ['lista', 'list', 'Lista'], ['calendario', 'calendar', 'Execução'], ['arquivo', 'archive', 'Não aprovados'], ['entregues', 'check', 'Entregues']];
 
 const store = {
@@ -277,9 +278,9 @@ export async function renderEsteira(c) {
   const keep = c.querySelector('.es-board, .es-body, .page-narrow');
   const scrollX = c.querySelector('.es-board')?.scrollLeft, scrollY = c.scrollTop;
   const focusQ = document.activeElement?.matches?.('[data-es-q]') ? document.activeElement.selectionStart : null;
-  if (PROD_ROUTES.includes(r.name) || ACOES_ROUTES.includes(r.name)) {
+  if (PROD_ROUTES.includes(r.name) || ACOES_ROUTES.includes(r.name) || PAINEL_ROUTES.includes(r.name)) {
     let html;
-    try { html = await (ACOES_ROUTES.includes(r.name) ? acoesPage : prodPage)(r.name, E.cfg); } catch (e) { fail(e); return; }
+    try { html = await (PAINEL_ROUTES.includes(r.name) ? painelPage : ACOES_ROUTES.includes(r.name) ? acoesPage : prodPage)(r.name, E.cfg); } catch (e) { fail(e); return; }
     if (route().name !== r.name) return;
     c.innerHTML = html; c.scrollTop = keep ? scrollY : 0;
     syncDemand();
@@ -638,7 +639,7 @@ const ACTIONS = {
 
 function bind() {
   const hooks = { cfg: () => E.cfg, refresh: async () => { await load(true); rerender(); if (E.ficha) await openFicha(E.ficha, true); } };
-  initProd(hooks); initAcoes(hooks);
+  initProd(hooks); initAcoes(hooks); initPainel({ rerender: () => rerender() });
   document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-es]');
     if (a) { e.preventDefault(); ACTIONS[a.dataset.es]?.(a, e); return; }

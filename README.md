@@ -139,3 +139,14 @@ Demandas do setor Ações ganham na ficha:
 
 A tela **Promotoras e diárias** (`#/promotoras`) reúne o controle de diárias de todas as ações e o cadastro de promotoras. Telefone, valores e cadastro aparecem só para administradores e para o time de Ações definido ali; os demais veem apenas o primeiro nome na escala. Muse: `escala_de_acoes`.
 
+
+## Painel da operação (MK9 360, fase 6)
+
+A tela **Painel da operação** (`#/painel`) resume a esteira:
+
+- **Farol por setor**: quantas demandas estão em andamento, no prazo, vencendo em breve e atrasadas.
+- **Indicadores do mês** (com seletor de mês): pedidos, entregas, entregas no prazo, tempo médio do pedido à entrega e orçamentos aceitos.
+- **Onde as demandas estão**: quantas em cada etapa e há quantos dias, em média, estão paradas nela.
+- **Atrasadas**, com atalho para a ficha, e os últimos seis meses de pedidos e entregas.
+- **Clientes e pessoas**: demandas por cliente e por responsável, mais pagamentos, logística e diárias pendentes.
+- **Vendido, impostos, custos e margem** aparecem só para quem pode ver margem (administradores e aprovadores).
