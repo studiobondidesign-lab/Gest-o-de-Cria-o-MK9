@@ -40,7 +40,7 @@
 .es-cal-day.off { background: var(--inset); }
 .es-cal-day.off .n { color: var(--text-faint); }
 .es-cal-day.now .n { background: var(--accent); color: var(--on-accent); font-weight: var(--fw-semibold); padding: 2px 8px; }
-.es-cal-item { display: flex; align-items: center; min-width: 0; width: 100%; text-align: left; font-size: 11px; line-height: 1.3; padding: 4px 8px; border-radius: 6px; background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--text); border-left: 3px solid var(--c); }
+.es-cal-item { display: flex; align-items: center; min-width: 0; width: 100%; text-align: left; font-size: 11px; line-height: 1.3; padding: 4px 8px; border-radius: 6px; background: color-mix(in srgb, var(--c) 20%, transparent); color: var(--text); }
 
 /* ficha */
 .modal.es-ficha { max-width: 1120px; min-height: 0; height: min(88vh, 900px); padding: 0; gap: 0; }

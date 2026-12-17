@@ -5,7 +5,7 @@ body { margin: 0; background: #f5f7f9; color: #14181c; font: 16px/1.5 'Host Grot
 .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 760px; margin: 0 auto; padding: 20px 20px 0; color: #5b6670; font-size: 14px; }
 .top img { display: block; height: 30px; width: auto; }
 main { max-width: 760px; margin: 0 auto; padding: 20px 20px 8px; display: flex; flex-direction: column; gap: 16px; }
-.foot { max-width: 760px; margin: 0 auto; padding: 16px 20px 40px; color: #7a858f; font-size: 13px; }
+.foot { max-width: 760px; margin: 0 auto; padding: 16px 20px 40px; color: #5b6670; font-size: 13px; }
 .loading { color: #5b6670; padding: 48px 0; text-align: center; margin: 0; }
 .card { background: #fff; border: 1px solid #e3e7eb; border-radius: 16px; padding: 24px; }
 .kicker { font-size: 13px; color: #066caa; font-weight: 600; letter-spacing: 0.02em; margin: 0 0 6px; font-variant-numeric: tabular-nums; }
@@ -13,10 +13,10 @@ h1 { font-size: clamp(24px, 5vw, 32px); line-height: 1.15; letter-spacing: -0.02
 h2 { font-size: 17px; margin: 0 0 12px; font-weight: 650; letter-spacing: -0.01em; }
 .meta { color: #5b6670; margin: 0; font-size: 15px; }
 .lines { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.lines th { text-align: left; font-size: 12px; font-weight: 600; color: #7a858f; padding: 0 0 8px; text-transform: uppercase; letter-spacing: 0.05em; }
+.lines th { text-align: left; font-size: 12px; font-weight: 600; color: #5b6670; padding: 0 0 8px; text-transform: uppercase; letter-spacing: 0.05em; }
 .lines td { padding: 12px 0; border-top: 1px solid #edf0f2; vertical-align: top; }
 .lines th:nth-child(n+2), .lines td:nth-child(n+2) { text-align: right; white-space: nowrap; padding-left: 14px; }
-.lines .sub { display: block; color: #7a858f; font-size: 13px; }
+.lines .sub { display: block; color: #5b6670; font-size: 13px; }
 .total { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-top: 4px; padding-top: 16px; border-top: 2px solid #14181c; font-weight: 700; font-size: 22px; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .total span:first-child { font-size: 15px; font-weight: 600; letter-spacing: 0; }
 .scope { white-space: pre-wrap; margin: 0; color: #2c343b; }
@@ -30,7 +30,7 @@ form { display: flex; flex-direction: column; gap: 14px; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .field label { font-size: 14px; font-weight: 600; }
-.field .hint { font-size: 13px; color: #7a858f; }
+.field .hint { font-size: 13px; color: #5b6670; }
 input[type=text], input[type=email], textarea { width: 100%; font: inherit; color: inherit; background: #fff; border: 1px solid #cfd6dc; border-radius: 9px; padding: 0 14px; height: 48px; }
 textarea { height: auto; min-height: 110px; padding: 12px 14px; resize: vertical; line-height: 1.5; }
 input:focus, textarea:focus { outline: none; border-color: #0091ff; box-shadow: 0 0 0 3px rgba(0, 145, 255, 0.18); }
@@ -57,7 +57,7 @@ input:focus, textarea:focus { outline: none; border-color: #0091ff; box-shadow: 
 .state .mark svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .state p { margin: 0 auto; max-width: 46ch; color: #2c343b; }
 .proof { margin-top: 20px; text-align: left; background: #f5f7f9; border-radius: 12px; padding: 14px 16px; font-size: 14px; color: #2c343b; }
-.proof dt { color: #7a858f; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 10px; }
+.proof dt { color: #5b6670; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 10px; }
 .proof dt:first-child { margin-top: 0; }
 .proof dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all; }
