@@ -5,6 +5,7 @@ import {
 import { parseQuick, parseTemplate, hasTemplate, templateText } from './quick.js';
 import { openTask, closeTask, refreshTask, currentTaskId, taskIsBusy } from './task.js';
 import { welcomeView, bindWelcome } from './welcome.js';
+import { ESTEIRA_ROUTES, renderEsteira, esteiraRefresh, syncDemand } from './esteira.js';
 
 // ---------- estado ----------
 export const S = {
@@ -215,7 +216,7 @@ export function pickTags(anchor, task, onDone) {
 }
 
 // ---------- roteamento ----------
-const ROUTE_NAMES = ['inicio', 'entrada', 'minhas', 'carga', 'membros', 'perfil', 'pecas', 'agenda', 'lista', 'espaco', 'pasta'];
+const ROUTE_NAMES = ['inicio', 'entrada', 'minhas', 'carga', 'membros', 'perfil', 'pecas', 'agenda', 'lista', 'espaco', 'pasta', ...ESTEIRA_ROUTES];
 const VIEW_NAMES = ['lista', 'quadro', 'calendario', 'linha'];
 function parseHash() {
   const raw = location.hash.replace(/^#\/?/, '');
@@ -257,6 +258,7 @@ async function onRoute() {
   if (r.task && r.task !== currentTaskId()) openTask(r.task);
   else if (!r.task && currentTaskId()) closeTask(false);
   document.querySelector('.app')?.classList.remove('nav-open');
+  syncDemand();
 }
 
 // ---------- autenticação ----------
@@ -345,6 +347,12 @@ export function renderSidebar() {
       ${navItem('agenda', 'calendar', 'Calendário')}
     </nav>
     <div class="sidebar-scroll">
+      <div class="sidebar-section"><div class="sidebar-section-head"><span class="eyebrow">MK9 360</span></div>
+        ${navItem('esteira', 'board', 'Esteira de demandas')}
+        ${navItem('mural', 'comment', 'Mural de andamentos')}
+        ${navItem('hoje', 'clock', 'Visão do dia')}
+        ${navItem('modelos', 'file', 'Modelos e clientes')}
+      </div>
       ${favLists.length ? `<div class="sidebar-section"><div class="sidebar-section-head"><span class="eyebrow">Favoritos</span></div>
         ${favLists.map((l) => `<div class="list-row ${r.name === 'lista' && r.id === l.id ? 'on' : ''}"><a class="grow" href="#/lista/${l.id}/${store.get('view:' + l.id, 'lista')}">${icon('star', 'sm')}<span class="ellipsis">${esc(l.name)}</span></a></div>`).join('')}</div>` : ''}
       <div class="sidebar-section">
@@ -526,6 +534,7 @@ export function renderContent() {
   else if (r.name === 'membros') c.innerHTML = membersView();
   else if (r.name === 'carga') c.innerHTML = workloadView();
   else if (r.name === 'perfil') { c.innerHTML = profileView(); bindProfile(c); }
+  else if (ESTEIRA_ROUTES.includes(r.name)) { renderEsteira(c); return; }
   else if (r.name === 'pecas') { if (!c.querySelector('.welcome')) { c.innerHTML = welcomeView(S.users); bindWelcome(c, S.users); } return; }
   else if (r.view === 'quadro') c.innerHTML = boardView();
   else if (r.view === 'calendario') c.innerHTML = calendarView();
@@ -1151,8 +1160,8 @@ async function inboxView(c) {
       <button class="btn btn-ghost btn-sm" data-act="read-all" ${items.some((n) => !n.read) ? '' : 'disabled'}>Marcar todas como lidas</button></div>
     ${shown.length ? shown.map((n) => {
       const a = userById(n.actor_id);
-      return `<div class="notif ${n.read ? '' : 'unread'}" data-notif="${n.id}" data-task-id="${esc(n.task_id || '')}">${avatar(a, 'md')}
-        <div class="body"><div><b style="font-weight:480">${esc(a?.name || 'Alguém')}</b> <span class="muted">${esc(n.text)}</span></div></div>
+      return `<div class="notif ${n.read ? '' : 'unread'}" data-notif="${n.id}" data-task-id="${esc(n.task_id || '')}" data-demand-id="${esc(n.demand_id || '')}">${avatar(a, 'md')}
+        <div class="body"><div><b style="font-weight:480">${esc(a?.name || (n.demand_id ? 'Esteira' : 'Alguém'))}</b> <span class="muted">${esc(n.text)}</span></div></div>
         <span class="when">${timeAgo(n.created_at)}</span></div>`;
     }).join('') : `<div class="empty"><div class="h-card">Tudo em dia</div><p>Atribuições, menções e comentários nas suas tarefas aparecem aqui.</p></div>`}
   </div>`;
@@ -1905,6 +1914,7 @@ function bindGlobal() {
     if (n) {
       api('POST', '/api/notifications/read', { id: n.dataset.notif }).then(() => { S.unread = Math.max(0, S.unread - (n.classList.contains('unread') ? 1 : 0)); renderSidebar(); n.classList.remove('unread'); }).catch(() => {});
       if (n.dataset.taskId) go('#/entrada?tarefa=' + n.dataset.taskId);
+      else if (n.dataset.demandId) go('#/esteira/quadro?demanda=' + n.dataset.demandId);
       return;
     }
     if (e.target.closest('[data-stop], a, input, button, label')) return;
@@ -2105,6 +2115,7 @@ function connectEvents() {
         if (ev.task_id && currentTaskId() && !taskIsBusy()) refreshTask();
       }, 350);
     }
+    if (ev.type === 'esteira') esteiraRefresh(ev);
     if (ev.type === 'structure' || ev.type === 'users') {
       clearTimeout(structureTimer);
       structureTimer = setTimeout(async () => { try { await loadBootstrap(); renderSidebar(); renderTop(); if (S.route.name === 'membros') renderContent(); } catch { /* offline */ } }, 300);

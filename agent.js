@@ -13,7 +13,7 @@ const addDays = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x
 const PRIORITY_IN = { urgent: 'urgent', urgente: 'urgent', high: 'high', alta: 'high', normal: 'normal', media: 'normal', low: 'low', baixa: 'low', none: null, nenhuma: null, sem: null };
 const PRIORITY_OUT = { urgent: 'urgente', high: 'alta', normal: 'normal', low: 'baixa' };
 
-export function setupAgent({ db, route, invoke, now, HttpError, readJson, publicUrl }) {
+export function setupAgent({ db, route, invoke, now, HttpError, readJson, publicUrl, extraTools = [] }) {
   const bad = (m) => { throw new HttpError(400, m); };
 
   // ---------- tokens ----------
@@ -308,6 +308,7 @@ export function setupAgent({ db, route, invoke, now, HttpError, readJson, public
       inputSchema: S({ unread_only: { type: 'boolean', description: 'Padrão true' }, limit: { type: 'integer', minimum: 1, maximum: 100 } }) },
     { name: 'marcar_avisos_lidos', title: 'Marcar avisos como lidos', run: markRead,
       description: 'Marca um aviso (id) ou todos como lidos.', inputSchema: S({ id: { type: 'string' } }) },
+    ...extraTools,
   ];
   const tool = Object.fromEntries(TOOLS.map((t) => [t.name, t]));
 
@@ -326,6 +327,12 @@ export function setupAgent({ db, route, invoke, now, HttpError, readJson, public
   route('POST', '/api/v1/tasks/:id/comments', run('comentar', async (c) => ({ ...(await json(c)), id: c.params.id })));
   route('GET', '/api/v1/notifications', run('ver_avisos', ({ url }) => q(url)));
   route('POST', '/api/v1/notifications/read', run('marcar_avisos_lidos', json));
+  // Ferramentas de outros módulos (esteira): GET lê a query, os demais leem o corpo; ":id" do endereço vira o campo id
+  for (const t of extraTools) {
+    if (!t.rest) continue;
+    const [method, path] = t.rest;
+    route(method, path, run(t.name, async (c) => ({ ...(method === 'GET' ? q(c.url) : await json(c)), ...(c.params.id ? { id: c.params.id } : {}) })));
+  }
   route('GET', '/api/v1/openapi.json', ({ req }) => openapi(publicUrl(req)), { auth: false });
 
   // ---------- MCP (Streamable HTTP, sem estado, respostas em JSON) ----------
@@ -342,7 +349,9 @@ export function setupAgent({ db, route, invoke, now, HttpError, readJson, public
           capabilities: { tools: { listChanged: false } },
           serverInfo: { name: 'mk9-tarefas', title: 'MK9 Tarefas', version: '1.0.0' },
           instructions: `Gestão de tarefas da Criação MK9. Você age como ${ctx.user.name}. Use listar_listas e listar_pessoas para descobrir nomes; ` +
-            'as ferramentas aceitam nomes em vez de ids. Datas em AAAA-MM-DD, fuso de Brasília. Sempre mande o link (url) da tarefa ao responder.',
+            'as ferramentas aceitam nomes em vez de ids. Datas em AAAA-MM-DD, fuso de Brasília. Sempre mande o link (url) da tarefa ao responder. ' +
+            'Pedidos de clientes de Produção, Ações ou Manutenção (material, adesivagem, instalação, uniforme, brinde, ação promocional) são DEMANDAS da esteira MK9 360: use criar_demanda, ' +
+            'que exige cliente, UF, prazo do cliente e descrição. Se faltar algo, pergunte à pessoa antes de criar. Para a pauta, use pauta_do_dia.',
         });
       }
       case 'ping': return ok({});
@@ -401,6 +410,21 @@ export function setupAgent({ db, route, invoke, now, HttpError, readJson, public
       return { requestBody: { required: true, content: { 'application/json': { schema: s } } } };
     };
     const idParam = { name: 'id', in: 'path', required: true, schema: { type: 'string' } };
+    const extraPaths = () => {
+      const paths = {};
+      for (const t of extraTools) {
+        if (!t.rest) continue;
+        const [method, path] = t.rest;
+        const hasId = path.includes(':id');
+        const params = hasId ? [idParam] : [];
+        const extra = method === 'GET'
+          ? { parameters: [...params, ...Object.entries(t.inputSchema.properties || {}).filter(([k]) => k !== 'id')
+            .map(([name, s]) => ({ name, in: 'query', required: false, schema: { type: Array.isArray(s.type) ? 'string' : s.type }, description: s.description }))] }
+          : { parameters: params, ...body(t.name, hasId ? ['id'] : []) };
+        (paths[path.replace(':id', '{id}')] ||= {})[method.toLowerCase()] = op(t.name, extra);
+      }
+      return paths;
+    };
     const listParams = Object.entries(tool.listar_tarefas.inputSchema.properties)
       .map(([name, s]) => ({ name, in: 'query', required: false, schema: { type: Array.isArray(s.type) ? 'string' : s.type }, description: s.description }));
     return {
@@ -422,6 +446,7 @@ export function setupAgent({ db, route, invoke, now, HttpError, readJson, public
         '/api/v1/lists': { get: op('listar_listas') },
         '/api/v1/notifications': { get: op('ver_avisos', { parameters: [{ name: 'unread_only', in: 'query', schema: { type: 'boolean' } }, { name: 'limit', in: 'query', schema: { type: 'integer' } }] }) },
         '/api/v1/notifications/read': { post: op('marcar_avisos_lidos', body('marcar_avisos_lidos')) },
+        ...extraPaths(),
       },
     };
   }

@@ -66,6 +66,21 @@ Ferramentas: `resumo_do_dia`, `listar_tarefas`, `ver_tarefa`, `criar_tarefa`, `a
 
 No Muse: use o **app do Muse** (pelo WhatsApp não abre o campo seguro). Cole a mensagem pronta do perfil no chat, toque em **Conectar** no cartão que ele mostra e cole o token no campo **Chave da API**. Token colado no chat não funciona: o Muse descarta segredos escritos na conversa. Depois de conectado, o Muse do WhatsApp também usa o MK9. O token pode ser revogado a qualquer momento no mesmo lugar.
 
+## Esteira de demandas MK9 360
+
+Área "MK9 360" do menu. Fase 1 da proposta de sistema (Produção), no arquivo `esteira.js` e em `public/js/esteira.js`.
+
+- **Demanda**: código único `AAMMDD` + sequência do dia (ex.: `261217001`), cliente, UF, prazo do cliente, data da execução e responsável. Demandas que já estavam em andamento entram com o código que já têm.
+- **Etapas por setor**: Produção (10), Ações (5) e Manutenção (5). Cada etapa tem prazo próprio. Voltar de etapa exige motivo. Fora da UF da agência a visita técnica é obrigatória.
+- **Não aprovados**: orçamento recusado sai do quadro com o motivo e pode ser reaberto.
+- **Avisos**: N dias antes (padrão 2), no dia e no atraso, na Caixa de entrada do responsável.
+- **Mural de andamentos**: por cliente, com "Copiar resumo" no formato do WhatsApp e recados do time.
+- **Visão do dia**: o que acontece e vence hoje, por UF, com "Copiar pauta".
+- **Modelos de pedido**: textos para o cliente preencher. O texto preenchido pode ser colado em Nova demanda ou enviado ao Muse.
+- **Muse**: ferramentas `criar_demanda`, `listar_demandas`, `ver_demanda`, `mover_demanda`, `anotar_demanda`, `pauta_do_dia` e `listar_clientes` (MCP e `/api/v1`).
+
+Ainda não entram nesta fase: orçamento e aceite digital, Drive e planilhas, fornecedores, pagamentos e logística.
+
 ## Publicar
 
 ### Render (recomendado)

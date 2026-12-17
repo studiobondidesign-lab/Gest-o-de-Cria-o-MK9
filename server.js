@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { openDb } from './db.js';
 import { setupGoogle } from './google.js';
 import { setupAgent } from './agent.js';
+import { setupEsteira } from './esteira.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -398,7 +399,9 @@ async function invoke(method, target, user, body) {
   const res = { headersSent: false, writeHead() {}, end() {}, setHeader() {} };
   return r.handler({ req, res, url, params, user });
 }
-const agent = setupAgent({ db, route, invoke, now, HttpError, readJson, publicUrl });
+// ---------- esteira de demandas MK9 360 ----------
+const esteira = setupEsteira({ db, route, broadcast, now, uid, HttpError, readJson, publicUrl });
+const agent = setupAgent({ db, route, invoke, now, HttpError, readJson, publicUrl, extraTools: esteira.tools });
 
 route('PATCH', '/api/me', async ({ req, user }) => {
   const b = await readJson(req);
