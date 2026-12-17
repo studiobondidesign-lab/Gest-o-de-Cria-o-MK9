@@ -351,6 +351,9 @@ export function renderSidebar() {
         ${navItem('esteira', 'board', 'Esteira de demandas')}
         ${navItem('mural', 'comment', 'Mural de andamentos')}
         ${navItem('hoje', 'clock', 'Visão do dia')}
+        ${navItem('pagamentos', 'checklist', 'Pagamentos')}
+        ${navItem('logistica', 'move', 'Logística')}
+        ${navItem('fornecedores', 'users', 'Fornecedores')}
         ${navItem('modelos', 'file', 'Modelos e clientes')}
       </div>
       ${favLists.length ? `<div class="sidebar-section"><div class="sidebar-section-head"><span class="eyebrow">Favoritos</span></div>

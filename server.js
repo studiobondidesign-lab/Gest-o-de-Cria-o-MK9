@@ -10,6 +10,7 @@ import { setupGoogle } from './google.js';
 import { setupAgent } from './agent.js';
 import { setupEsteira } from './esteira.js';
 import { setupOrcamento } from './orcamento.js';
+import { setupProducao } from './producao.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -402,8 +403,9 @@ async function invoke(method, target, user, body) {
 }
 // ---------- esteira de demandas MK9 360 ----------
 const esteira = setupEsteira({ db, route, broadcast, now, uid, HttpError, readJson, publicUrl });
-setupOrcamento({ db, route, core: esteira.core, now, uid, HttpError, readJson, readBody, publicUrl, clientIp, uploadDir: UPLOAD_DIR, maxUpload: MAX_UPLOAD });
-const agent = setupAgent({ db, route, invoke, now, HttpError, readJson, publicUrl, extraTools: esteira.tools });
+const quote = setupOrcamento({ db, route, core: esteira.core, now, uid, HttpError, readJson, readBody, publicUrl, clientIp, uploadDir: UPLOAD_DIR, maxUpload: MAX_UPLOAD });
+const producao = setupProducao({ db, route, core: esteira.core, quote, now, uid, HttpError, readJson });
+const agent = setupAgent({ db, route, invoke, now, HttpError, readJson, publicUrl, extraTools: [...esteira.tools, ...producao.tools] });
 
 route('PATCH', '/api/me', async ({ req, user }) => {
   const b = await readJson(req);

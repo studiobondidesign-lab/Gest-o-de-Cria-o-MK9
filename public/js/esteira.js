@@ -2,9 +2,10 @@
 // Mural de andamentos, visão do dia, modelos de pedido e cadastro de clientes.
 import { esc, icon, api, toast, fail, dialog, confirmDialog, fmtDate, today, addDays, timeAgo, MONTHS_FULL, ymd } from './ui.js';
 import { S, userById, avatar, go } from './app.js';
+import { PROD_ROUTES, PROD_EVENTS, prodFichaHtml, prodPage, initProd } from './producao.js';
 import { quoteHtml, filesHtml, bindQuote, QUOTE_EVENTS, rulesHtml, saveRules, brl } from './orcamento.js';
 
-export const ESTEIRA_ROUTES = ['esteira', 'mural', 'hoje', 'modelos'];
+export const ESTEIRA_ROUTES = ['esteira', 'mural', 'hoje', 'modelos', ...PROD_ROUTES];
 const SUBVIEWS = [['quadro', 'board', 'Quadro'], ['lista', 'list', 'Lista'], ['calendario', 'calendar', 'Execução'], ['arquivo', 'archive', 'Não aprovados'], ['entregues', 'check', 'Entregues']];
 
 const store = {
@@ -162,7 +163,7 @@ const EVENT_TEXT = {
   moved: (e, d) => `${e.data.back ? 'Voltou' : 'Avançou'} para ${E.cfg.sectors[d.sector].stages.find((s) => s.id === e.data.to)?.name || e.data.to}${e.data.reason ? `: ${e.data.reason}` : ''}`,
   rejected: (e) => `Orçamento não aprovado: ${e.data.reason || ''}`, note: (e) => e.data.text,
   fields: () => 'Ficha atualizada', deadline: (e, d) => `Prazo de ${E.cfg.sectors[d.sector].stages.find((s) => s.id === e.data.stage)?.name || e.data.stage} ${e.data.to ? 'definido para ' + short(e.data.to) : 'removido'}`,
-  ...QUOTE_EVENTS,
+  ...QUOTE_EVENTS, ...PROD_EVENTS,
 };
 const eventText = (e, d) => (EVENT_TEXT[e.type] ? EVENT_TEXT[e.type](e, d) : e.type);
 
@@ -275,6 +276,14 @@ export async function renderEsteira(c) {
   const keep = c.querySelector('.es-board, .es-body, .page-narrow');
   const scrollX = c.querySelector('.es-board')?.scrollLeft, scrollY = c.scrollTop;
   const focusQ = document.activeElement?.matches?.('[data-es-q]') ? document.activeElement.selectionStart : null;
+  if (PROD_ROUTES.includes(r.name)) {
+    let html;
+    try { html = await prodPage(r.name, E.cfg); } catch (e) { fail(e); return; }
+    if (route().name !== r.name) return;
+    c.innerHTML = html; c.scrollTop = keep ? scrollY : 0;
+    syncDemand();
+    return;
+  }
   c.innerHTML = r.name === 'mural' ? muralView() : r.name === 'hoje' ? hojeView() : r.name === 'modelos' ? modelosView() : esteiraView(r);
   if (keep) { c.scrollTop = scrollY; const b = c.querySelector('.es-board'); if (b && scrollX) b.scrollLeft = scrollX; }
   if (focusQ !== null) { const q = c.querySelector('[data-es-q]'); q?.focus(); q?.setSelectionRange(focusQ, focusQ); }
@@ -288,7 +297,7 @@ export function esteiraRefresh(ev) {
   clearTimeout(refreshTimer);
   refreshTimer = setTimeout(async () => {
     if (!E.cfg) return;
-    if (document.querySelector('.es-card.dragging') || document.activeElement?.matches?.('[data-es-q]')) return;
+    if (document.querySelector('.es-card.dragging') || document.activeElement?.matches?.('[data-es-q], [data-pr-q]')) return;
     try { await load(true); } catch { return; }
     rerender();
     if (E.ficha && (!ev?.demand_id || ev.demand_id === E.ficha) && !fichaBusy()) openFicha(E.ficha, true);
@@ -381,6 +390,7 @@ function fichaHtml(d) {
     : `<button class="btn btn-primary" data-es="reopen" data-id="${d.id}">Reabrir demanda</button>`}
         </div></section>
       ${quoteHtml(d, E.cfg)}
+      ${prodFichaHtml(d, E.cfg)}
       ${filesHtml(d, E.cfg)}
     </div>
     <aside class="es-ficha-side"><h3 class="h-card es-sec">Histórico</h3>
@@ -625,6 +635,7 @@ const ACTIONS = {
 };
 
 function bind() {
+  initProd({ cfg: () => E.cfg, refresh: async () => { await load(true); rerender(); if (E.ficha) await openFicha(E.ficha, true); } });
   document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-es]');
     if (a) { e.preventDefault(); ACTIONS[a.dataset.es]?.(a, e); return; }

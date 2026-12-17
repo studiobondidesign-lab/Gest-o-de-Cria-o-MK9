@@ -622,6 +622,6 @@ export function setupEsteira({ db, route, broadcast, now, uid, HttpError, readJs
       run: () => clients().filter((c) => c.active).map((c) => ({ id: c.id, name: c.name })) },
   ];
 
-  const core = { gates, detailExtras, cfgExtras, cleanups, getDemand, detail, log, notify, changed, setting, setSetting, isAdmin, tx, moveDemand, stageName, stageIdx, label, str, bad, isDate, brToday, addDays, brDate };
+  const core = { gates, detailExtras, cfgExtras, cleanups, onAccepted: [], getDemand, detail, log, notify, changed, setting, setSetting, isAdmin, tx, moveDemand, stageName, stageIdx, label, str, bad, isDate, brToday, addDays, brDate };
   return { tools, runAlerts, core };
 }

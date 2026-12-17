@@ -117,3 +117,12 @@ Para confirmar o e-mail do cliente com um código de 6 dígitos, configure um se
 
 O site inteiro responde com `X-Robots-Tag: noindex, nofollow` e `robots.txt` bloqueando buscadores.
 
+## Itens, fornecedores, pagamentos e logística (MK9 360, fase 4)
+
+- **Itens da demanda** (o que hoje fica na Programação de Eventos): descrição, fornecedor, quantidade, custo, prazo combinado e situação. Nascem sozinhos do orçamento aceito e podem ser ajustados na ficha. A demanda só sai de Produção com todos os itens concluídos ou cancelados. A ficha mostra custo, logística, valor vendido e, para quem aprova, a margem.
+- **Fornecedores** (`#/fornecedores`): cadastro da empresa com o que faz, UFs, contato, dados de pagamento e histórico. Entram sozinhos quando aparecem em um orçamento aceito ou item. Não são apagados; só um administrador desativa.
+- **Pagamentos** (`#/pagamentos`): cada pedido de pagamento feito na ficha (valor, vencimento, forma, boleto anexado) entra em uma fila única por vencimento, com dias de atraso, reajuste e resumo por fornecedor. Administradores e as pessoas marcadas em "Quem paga" marcam como pago e anexam o comprovante.
+- **Logística** (`#/logistica`): entregas e recolhas com rota (equipe, parceiro, transportadora), data, responsável, diária, quilometragem (valor por km configurável) e rastreio. Entrega de material que volta abre a recolha sozinha; recolha sem data aparece em "Em campo".
+- Avisos na Caixa de entrada: pedido de pagamento novo, pagamento que vence hoje, pagamento feito, entrega ou recolha do dia e atrasada.
+- Muse: `listar_fornecedores`, `fila_de_pagamentos`, `logistica_pendente`.
+

@@ -44,7 +44,7 @@ CREATE INDEX IF NOT EXISTS idx_demand_files ON demand_files(demand_id);
 const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 const sha256 = (v) => crypto.createHash('sha256').update(v).digest('hex');
 const EXTRA_KINDS = { frete: 'Frete', deslocamento: 'Deslocamento', outro: 'Outro' };
-export const FILE_KINDS = { mockup: 'Mockup', briefing: 'Briefing', visita: 'Visita técnica', cotacao: 'Cotação', arte: 'Arte final', evidencia: 'Evidência', outro: 'Outro' };
+export const FILE_KINDS = { mockup: 'Mockup', briefing: 'Briefing', visita: 'Visita técnica', cotacao: 'Cotação', arte: 'Arte final', evidencia: 'Evidência', pagamento: 'Boleto ou cobrança', comprovante: 'Comprovante de pagamento', logistica: 'Logística', outro: 'Outro' };
 
 export function setupOrcamento({ db, route, core, now, uid, HttpError, readJson, readBody, publicUrl, clientIp, uploadDir, maxUpload }) {
   db.exec(SCHEMA);
@@ -405,6 +405,7 @@ export function setupOrcamento({ db, route, core, now, uid, HttpError, readJson,
       db.prepare('DELETE FROM quote_codes WHERE quote_id = ?').run(q.id);
       log(d.id, null, 'quote_accepted', { version: q.version, total: q.total, name, role, email_verified: verified });
     });
+    for (const fn of core.onAccepted) { try { fn(d, q); } catch (e) { console.error('[aceite] itens', e); } }
     notify([d.owner_id, q.sent_by, q.created_by], null, d, 'quote_accepted', `O cliente aceitou o orçamento v${q.version} da demanda ${label(d)} (${name}, ${role})`);
     if (d.status === 'open' && d.stage === 'aprovacao') { try { moveDemand({ id: null }, d.id, 'next'); } catch (e) { console.warn('[aceite] avanço', e.message); } }
     changed(d.id);
@@ -477,5 +478,5 @@ export function setupOrcamento({ db, route, core, now, uid, HttpError, readJson,
     for (const t of ['quote_items', 'quote_extras', 'quotes', 'demand_files']) db.prepare(`DELETE FROM ${t} WHERE demand_id = ?`).run(demandId);
   });
 
-  return { compute, rules };
+  return { compute, rules, seesMargin, isApprover, rateFor };
 }
