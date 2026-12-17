@@ -280,7 +280,7 @@ export function setupEsteira({ db, route, broadcast, now, uid, HttpError, readJs
     if (to === 'next' || to === undefined) {
       target = from + 1;
       if (stages[target]?.id === 'visita' && d.needs_visit === 0) target += 1;
-      if (target >= stages.length) return closeDemand(user, d);
+      if (target >= stages.length) { const err = gateError(d, d.stage); if (err) bad(err); return closeDemand(user, d); }
     } else if (to === 'prev') {
       target = from - 1;
       if (stages[target]?.id === 'visita' && d.needs_visit === 0) target -= 1;

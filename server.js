@@ -11,6 +11,7 @@ import { setupAgent } from './agent.js';
 import { setupEsteira } from './esteira.js';
 import { setupOrcamento } from './orcamento.js';
 import { setupProducao } from './producao.js';
+import { setupAcoes } from './acoes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -405,7 +406,8 @@ async function invoke(method, target, user, body) {
 const esteira = setupEsteira({ db, route, broadcast, now, uid, HttpError, readJson, publicUrl });
 const quote = setupOrcamento({ db, route, core: esteira.core, now, uid, HttpError, readJson, readBody, publicUrl, clientIp, uploadDir: UPLOAD_DIR, maxUpload: MAX_UPLOAD });
 const producao = setupProducao({ db, route, core: esteira.core, quote, now, uid, HttpError, readJson });
-const agent = setupAgent({ db, route, invoke, now, HttpError, readJson, publicUrl, extraTools: [...esteira.tools, ...producao.tools] });
+const acoes = setupAcoes({ db, route, core: esteira.core, quote, now, uid, HttpError, readJson });
+const agent = setupAgent({ db, route, invoke, now, HttpError, readJson, publicUrl, extraTools: [...esteira.tools, ...producao.tools, ...acoes.tools] });
 
 route('PATCH', '/api/me', async ({ req, user }) => {
   const b = await readJson(req);

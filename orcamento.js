@@ -162,6 +162,8 @@ export function setupOrcamento({ db, route, core, now, uid, HttpError, readJson,
   core.gates.push((d, leaving) => {
     if (!rules().enforce_gates) return null;
     const last = quotesOf(d.id)[0];
+    // Setor sem etapa própria de aprovação do cliente (Ações): o aceite acontece ainda em Orçamento
+    if (leaving === 'orcamento' && core.stageIdx(d, 'aprovacao') < 0 && last?.status !== 'accepted') return 'Para sair de Orçamento, o orçamento precisa estar aprovado internamente e aceito pelo cliente pelo link.';
     if (leaving === 'orcamento' && !['approved', 'sent', 'accepted'].includes(last?.status)) return 'Para sair de Orçamento, o orçamento precisa estar aprovado internamente.';
     if (leaving === 'aprovacao' && last?.status !== 'accepted') return 'Para sair de Aprovação do cliente, o cliente precisa aceitar o orçamento pelo link.';
     return null;
@@ -407,7 +409,7 @@ export function setupOrcamento({ db, route, core, now, uid, HttpError, readJson,
     });
     for (const fn of core.onAccepted) { try { fn(d, q); } catch (e) { console.error('[aceite] itens', e); } }
     notify([d.owner_id, q.sent_by, q.created_by], null, d, 'quote_accepted', `O cliente aceitou o orçamento v${q.version} da demanda ${label(d)} (${name}, ${role})`);
-    if (d.status === 'open' && d.stage === 'aprovacao') { try { moveDemand({ id: null }, d.id, 'next'); } catch (e) { console.warn('[aceite] avanço', e.message); } }
+    if (d.status === 'open' && (d.stage === 'aprovacao' || (d.stage === 'orcamento' && core.stageIdx(d, 'aprovacao') < 0))) { try { moveDemand({ id: null }, d.id, 'next'); } catch (e) { console.warn('[aceite] avanço', e.message); } }
     changed(d.id);
     return publicView(quoteOf(q.id));
   }, { auth: false });

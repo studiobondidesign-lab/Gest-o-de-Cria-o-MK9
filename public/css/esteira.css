@@ -116,7 +116,8 @@
 
 @media (max-width: 860px) {
   .es-head { padding: var(--spacing-20) var(--spacing-16) var(--spacing-12); }
-  .es-ficha-scroll { grid-template-columns: 1fr; overflow-y: auto; }
+  .es-ficha-scroll { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
+  .es-ficha-main > * { min-width: 0; }
   .es-ficha-main, .es-ficha-side { overflow: visible; }
   .es-ficha-side { border-left: 0; border-top: 1px solid var(--hairline); }
   .modal.es-ficha { height: 100%; max-height: 100dvh; border-radius: 0; }
@@ -271,3 +272,48 @@
   .pr-sum-row > :nth-child(2) { display: none; }
   .modal.pr-modal { max-height: none; }
 }
+
+/* ---------- Ações: briefing, direcionamento, escala, evidências e caixa ---------- */
+.ac-form { display: flex; flex-direction: column; gap: var(--spacing-12); }
+.ac-form .textarea { min-height: 64px; }
+.ac-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+details.ac { border: 1px solid var(--hairline); border-radius: var(--radius-cards); background: var(--surface-1); }
+details.ac > summary { display: flex; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer; list-style: none; min-height: 48px; border-radius: var(--radius-cards); }
+details.ac > summary::-webkit-details-marker { display: none; }
+details.ac > summary::after { content: ''; width: 8px; height: 8px; margin-left: auto; border-right: 1.5px solid var(--text-muted); border-bottom: 1.5px solid var(--text-muted); transform: rotate(-45deg); transition: transform 180ms var(--ease-out); }
+details.ac[open] > summary::after { transform: rotate(45deg); }
+details.ac > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+details.ac > summary h3 { margin: 0; }
+.ac-body { padding: 0 16px 16px; display: flex; flex-direction: column; gap: var(--spacing-12); }
+.ac-teams { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--spacing-16); }
+.ac-team { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ac-task, .ac-ev, .ac-cash-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--hairline); border-radius: var(--radius-inputs); min-height: 44px; }
+.ac-task.done b, .ac-cash-row.done b:first-child { color: var(--text-muted); }
+.ac-task.done b { text-decoration: line-through; }
+.ac-ev { cursor: pointer; }
+.ac-ev.done { border-color: color-mix(in srgb, var(--success) 40%, transparent); background: color-mix(in srgb, var(--success) 6%, transparent); }
+.ac-evs, .ac-cash, .ac-shifts { display: flex; flex-direction: column; gap: 6px; }
+.ac-add { display: grid; grid-template-columns: 120px minmax(0, 1fr) 150px 140px auto; gap: 6px; align-items: center; }
+.ac-add-shift { grid-template-columns: minmax(0, 1fr) 150px 110px auto; }
+.ac-add-cash { grid-template-columns: 140px minmax(0, 1fr) 100px minmax(0, 0.7fr) auto auto; }
+.ac-add .btn { white-space: nowrap; }
+.ac-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ac-shift { display: grid; grid-template-columns: 52px minmax(0, 1fr) 118px 84px 128px auto; gap: 6px; align-items: center; padding: 6px 8px; border: 1px solid var(--hairline); border-radius: var(--radius-inputs); font-variant-numeric: tabular-nums; }
+.ac-shift.simple { grid-template-columns: 56px minmax(0, 1fr) auto; min-height: 44px; }
+.ac-shift.faltou b { color: var(--text-muted); text-decoration: line-through; }
+.ac-shift .input { padding: 0 10px; min-width: 0; }
+.ac-date { display: flex; flex-direction: column; line-height: 1.2; }
+.ac-money { text-align: right; }
+.ac-shift-act { display: flex; align-items: center; gap: 2px; justify-content: flex-end; }
+button.status-pill { cursor: pointer; }
+@media (max-width: 760px) {
+  .ac-two, .ac-teams { grid-template-columns: minmax(0, 1fr); }
+  .ac-add, .ac-add-shift, .ac-add-cash { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ac-add > * { min-width: 0; }
+  .ac-add > [name=title], .ac-add > [name=promoter], .ac-add > [name=description] { grid-column: 1 / -1; }
+  .ac-shift { grid-template-columns: 56px minmax(0, 1fr); }
+  .ac-shift > :nth-child(n+3) { grid-column: 1 / -1; }
+  .ac-shift.simple { grid-template-columns: 56px minmax(0, 1fr) auto; }
+  .ac-shift.simple > :nth-child(n+3) { grid-column: auto; }
+}
+@media (prefers-reduced-motion: reduce) { details.ac > summary::after { transition: none; } }

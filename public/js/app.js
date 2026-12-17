@@ -354,6 +354,7 @@ export function renderSidebar() {
         ${navItem('pagamentos', 'checklist', 'Pagamentos')}
         ${navItem('logistica', 'move', 'Logística')}
         ${navItem('fornecedores', 'users', 'Fornecedores')}
+        ${navItem('promotoras', 'user', 'Promotoras e diárias')}
         ${navItem('modelos', 'file', 'Modelos e clientes')}
       </div>
       ${favLists.length ? `<div class="sidebar-section"><div class="sidebar-section-head"><span class="eyebrow">Favoritos</span></div>

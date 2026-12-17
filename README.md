@@ -126,3 +126,16 @@ O site inteiro responde com `X-Robots-Tag: noindex, nofollow` e `robots.txt` blo
 - Avisos na Caixa de entrada: pedido de pagamento novo, pagamento que vence hoje, pagamento feito, entrega ou recolha do dia e atrasada.
 - Muse: `listar_fornecedores`, `fila_de_pagamentos`, `logistica_pendente`.
 
+## Ações 360 (MK9 360, fase 5)
+
+Demandas do setor Ações ganham na ficha:
+
+- **Briefing da ação**: tipo (degustação, abordagem, troca de brinde, recepção, diversas), datas, horário, promotoras por dia, materiais e insumos. A data inicial vira a data de execução da demanda.
+- **Direcionamento**: subtarefas para Eventos e Logística com responsável e prazo, e os **protocolos de vaga e de materiais** prontos para copiar.
+- **Escala e diárias**: promotoras por dia, situação (escalada, confirmada, realizada, faltou), valor, data de pagamento e pagamento. Lembrete de confirmação um dia antes e no dia.
+- **Evidências** por tipo de ação (foto no PDV e localização sempre; nota de venda na troca de brinde; interação na degustação). A ação só fecha com o checklist completo.
+- **Caixa da ação**: compras pequenas como adiantamento ou reembolso, com comprovante.
+- Em Ações o aceite do cliente acontece ainda na etapa Orçamento; aceito, a demanda segue para o direcionamento.
+
+A tela **Promotoras e diárias** (`#/promotoras`) reúne o controle de diárias de todas as ações e o cadastro de promotoras. Telefone, valores e cadastro aparecem só para administradores e para o time de Ações definido ali; os demais veem apenas o primeiro nome na escala. Muse: `escala_de_acoes`.
+
