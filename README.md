@@ -66,6 +66,21 @@ Ferramentas: `resumo_do_dia`, `listar_tarefas`, `ver_tarefa`, `criar_tarefa`, `a
 
 No Muse: use o **app do Muse** (pelo WhatsApp não abre o campo seguro). Cole a mensagem pronta do perfil no chat, toque em **Conectar** no cartão que ele mostra e cole o token no campo **Chave da API**. Token colado no chat não funciona: o Muse descarta segredos escritos na conversa. Depois de conectado, o Muse do WhatsApp também usa o MK9. O token pode ser revogado a qualquer momento no mesmo lugar.
 
+## Esteira de demandas MK9 360
+
+Área "MK9 360" do menu. Fase 1 da proposta de sistema (Produção), no arquivo `esteira.js` e em `public/js/esteira.js`.
+
+- **Demanda**: código único `AAMMDD` + sequência do dia (ex.: `261217001`), cliente, UF, prazo do cliente, data da execução e responsável. Demandas que já estavam em andamento entram com o código que já têm.
+- **Etapas por setor**: Produção (10), Ações (5) e Manutenção (5). Cada etapa tem prazo próprio. Voltar de etapa exige motivo. Fora da UF da agência a visita técnica é obrigatória.
+- **Não aprovados**: orçamento recusado sai do quadro com o motivo e pode ser reaberto.
+- **Avisos**: N dias antes (padrão 2), no dia e no atraso, na Caixa de entrada do responsável.
+- **Mural de andamentos**: por cliente, com "Copiar resumo" no formato do WhatsApp e recados do time.
+- **Visão do dia**: o que acontece e vence hoje, por UF, com "Copiar pauta".
+- **Modelos de pedido**: textos para o cliente preencher. O texto preenchido pode ser colado em Nova demanda ou enviado ao Muse.
+- **Muse**: ferramentas `criar_demanda`, `listar_demandas`, `ver_demanda`, `mover_demanda`, `anotar_demanda`, `pauta_do_dia` e `listar_clientes` (MCP e `/api/v1`).
+
+Ainda não entram nesta fase: orçamento e aceite digital, Drive e planilhas, fornecedores, pagamentos e logística.
+
 ## Publicar
 
 ### Render (recomendado)
@@ -85,3 +100,53 @@ As cores, fontes, espaçamentos e raios estão em `public/css/tokens.css`. Para 
 ## Backup
 
 Copie a pasta `DATA_DIR` (arquivo `mk9.db` e pasta `uploads/`).
+
+## Orçamento e aceite (MK9 360, fase 2)
+
+Na ficha da demanda, a seção **Orçamento** guarda os itens, as cotações de cada fornecedor e a cotação vencedora.
+
+- Preço do item = custo do fornecedor ÷ (1 − taxa do cliente) × (1 + gordura). Frete e deslocamento são linhas à parte, repassadas só com a taxa.
+- O combinado é ter três cotações por item. Com menos, o sistema pede a justificativa.
+- O orçamento vai para aprovação interna. Acima do limite, ou marcado como dúvida, só um administrador aprova.
+- Aprovado, a demanda segue para Aprovação do cliente e o time gera o **link de aceite** (`/aceite/TOKEN`). O cliente vê itens, valores, escopo e os arquivos do tipo Mockup, e pode aceitar, pedir ajuste ou recusar. Ele nunca vê custo, fornecedor, taxa ou gordura.
+- O aceite registra nome, cargo, e-mail, data e hora, endereço de rede, navegador e a impressão digital (SHA-256) do conteúdo aceito. O comprovante abre pela ficha e pode ser salvo em PDF.
+- Cada revisão é uma versão nova. As anteriores ficam guardadas.
+- Regras (taxa padrão, gordura, limite, validade, quem aprova, quem vê margem) ficam em **Modelos e clientes**, só para administradores.
+
+Para confirmar o e-mail do cliente com um código de 6 dígitos, configure um serviço de envio com as variáveis `RESEND_API_KEY` e `MAIL_FROM`. Sem elas o aceite funciona, mas o e-mail fica apenas informado.
+
+O site inteiro responde com `X-Robots-Tag: noindex, nofollow` e `robots.txt` bloqueando buscadores.
+
+## Itens, fornecedores, pagamentos e logística (MK9 360, fase 4)
+
+- **Itens da demanda** (o que hoje fica na Programação de Eventos): descrição, fornecedor, quantidade, custo, prazo combinado e situação. Nascem sozinhos do orçamento aceito e podem ser ajustados na ficha. A demanda só sai de Produção com todos os itens concluídos ou cancelados. A ficha mostra custo, logística, valor vendido e, para quem aprova, a margem.
+- **Fornecedores** (`#/fornecedores`): cadastro da empresa com o que faz, UFs, contato, dados de pagamento e histórico. Entram sozinhos quando aparecem em um orçamento aceito ou item. Não são apagados; só um administrador desativa.
+- **Pagamentos** (`#/pagamentos`): cada pedido de pagamento feito na ficha (valor, vencimento, forma, boleto anexado) entra em uma fila única por vencimento, com dias de atraso, reajuste e resumo por fornecedor. Administradores e as pessoas marcadas em "Quem paga" marcam como pago e anexam o comprovante.
+- **Logística** (`#/logistica`): entregas e recolhas com rota (equipe, parceiro, transportadora), data, responsável, diária, quilometragem (valor por km configurável) e rastreio. Entrega de material que volta abre a recolha sozinha; recolha sem data aparece em "Em campo".
+- Avisos na Caixa de entrada: pedido de pagamento novo, pagamento que vence hoje, pagamento feito, entrega ou recolha do dia e atrasada.
+- Muse: `listar_fornecedores`, `fila_de_pagamentos`, `logistica_pendente`.
+
+## Ações 360 (MK9 360, fase 5)
+
+Demandas do setor Ações ganham na ficha:
+
+- **Briefing da ação**: tipo (degustação, abordagem, troca de brinde, recepção, diversas), datas, horário, promotoras por dia, materiais e insumos. A data inicial vira a data de execução da demanda.
+- **Direcionamento**: subtarefas para Eventos e Logística com responsável e prazo, e os **protocolos de vaga e de materiais** prontos para copiar.
+- **Escala e diárias**: promotoras por dia, situação (escalada, confirmada, realizada, faltou), valor, data de pagamento e pagamento. Lembrete de confirmação um dia antes e no dia.
+- **Evidências** por tipo de ação (foto no PDV e localização sempre; nota de venda na troca de brinde; interação na degustação). A ação só fecha com o checklist completo.
+- **Caixa da ação**: compras pequenas como adiantamento ou reembolso, com comprovante.
+- Em Ações o aceite do cliente acontece ainda na etapa Orçamento; aceito, a demanda segue para o direcionamento.
+
+A tela **Promotoras e diárias** (`#/promotoras`) reúne o controle de diárias de todas as ações e o cadastro de promotoras. Telefone, valores e cadastro aparecem só para administradores e para o time de Ações definido ali; os demais veem apenas o primeiro nome na escala. Muse: `escala_de_acoes`.
+
+
+## Painel da operação (MK9 360, fase 6)
+
+A tela **Painel da operação** (`#/painel`) resume a esteira:
+
+- **Farol por setor**: quantas demandas estão em andamento, no prazo, vencendo em breve e atrasadas.
+- **Indicadores do mês** (com seletor de mês): pedidos, entregas, entregas no prazo, tempo médio do pedido à entrega e orçamentos aceitos.
+- **Onde as demandas estão**: quantas em cada etapa e há quantos dias, em média, estão paradas nela.
+- **Atrasadas**, com atalho para a ficha, e os últimos seis meses de pedidos e entregas.
+- **Clientes e pessoas**: demandas por cliente e por responsável, mais pagamentos, logística e diárias pendentes.
+- **Vendido, impostos, custos e margem** aparecem só para quem pode ver margem (administradores e aprovadores).
