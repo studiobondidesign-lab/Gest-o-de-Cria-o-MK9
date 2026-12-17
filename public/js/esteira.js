@@ -2,6 +2,7 @@
 // Mural de andamentos, visão do dia, modelos de pedido e cadastro de clientes.
 import { esc, icon, api, toast, fail, dialog, confirmDialog, fmtDate, today, addDays, timeAgo, MONTHS_FULL, ymd } from './ui.js';
 import { S, userById, avatar, go } from './app.js';
+import { quoteHtml, filesHtml, bindQuote, QUOTE_EVENTS, rulesHtml, saveRules, brl } from './orcamento.js';
 
 export const ESTEIRA_ROUTES = ['esteira', 'mural', 'hoje', 'modelos'];
 const SUBVIEWS = [['quadro', 'board', 'Quadro'], ['lista', 'list', 'Lista'], ['calendario', 'calendar', 'Execução'], ['arquivo', 'archive', 'Não aprovados'], ['entregues', 'check', 'Entregues']];
@@ -161,6 +162,7 @@ const EVENT_TEXT = {
   moved: (e, d) => `${e.data.back ? 'Voltou' : 'Avançou'} para ${E.cfg.sectors[d.sector].stages.find((s) => s.id === e.data.to)?.name || e.data.to}${e.data.reason ? `: ${e.data.reason}` : ''}`,
   rejected: (e) => `Orçamento não aprovado: ${e.data.reason || ''}`, note: (e) => e.data.text,
   fields: () => 'Ficha atualizada', deadline: (e, d) => `Prazo de ${E.cfg.sectors[d.sector].stages.find((s) => s.id === e.data.stage)?.name || e.data.stage} ${e.data.to ? 'definido para ' + short(e.data.to) : 'removido'}`,
+  ...QUOTE_EVENTS,
 };
 const eventText = (e, d) => (EVENT_TEXT[e.type] ? EVENT_TEXT[e.type](e, d) : e.type);
 
@@ -255,6 +257,7 @@ function modelosView() {
       <form data-es-settings style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap"><div class="field"><label for="es-base">UF da agência</label><select class="select input" id="es-base" name="base_uf">${E.cfg.ufs.map((u) => `<option ${u === E.cfg.base_uf ? 'selected' : ''}>${u}</option>`).join('')}</select></div>
         <div class="field"><label for="es-days">Avisar com quantos dias de antecedência</label><input class="input" id="es-days" name="alert_days" type="number" min="1" max="15" value="${E.cfg.alert_days}" style="width:120px"></div>
         <button class="btn btn-ghost" type="submit">Salvar</button></form></section>` : ''}
+    ${rulesHtml(E.cfg)}
   </div>`;
 }
 
@@ -361,7 +364,7 @@ function fichaHtml(d) {
         </div>
         <div class="es-save" data-es-save hidden><span class="caption muted">Alterações não salvas</span><button class="btn btn-primary btn-sm" type="submit">Salvar ficha</button></div>
       </form>
-      <section><h3 class="h-card es-sec">Etapas e prazos</h3>
+      <section class="es-steps-sec"><h3 class="h-card es-sec">Etapas e prazos</h3>
         <div class="es-steps">${sts.map((s, i) => {
     const skipped = s.id === 'visita' && d.needs_visit === 0;
     const state = d.status === 'done' || i < idx ? 'past' : i === idx ? 'now' : 'next';
@@ -377,6 +380,8 @@ function fichaHtml(d) {
             ${canReject ? `<button class="btn btn-danger" data-es="reject" data-id="${d.id}">Orçamento não aprovado</button>` : ''}`
     : `<button class="btn btn-primary" data-es="reopen" data-id="${d.id}">Reabrir demanda</button>`}
         </div></section>
+      ${quoteHtml(d, E.cfg)}
+      ${filesHtml(d, E.cfg)}
     </div>
     <aside class="es-ficha-side"><h3 class="h-card es-sec">Histórico</h3>
       <form data-es-note class="es-note-form"><textarea class="textarea" name="text" rows="2" placeholder="Anotar andamento, combinado com cliente ou fornecedor" aria-label="Anotação"></textarea><button class="btn btn-ghost btn-sm" type="submit">Anotar</button></form>
@@ -404,6 +409,7 @@ function eventLine(e, d) {
 }
 
 function bindFicha(m, d) {
+  bindQuote(m, d, async () => { await load(true); rerender(); await openFicha(d.id, true); });
   const form = m.querySelector('[data-es-form]'), save = m.querySelector('[data-es-save]');
   const dirty = () => { save.hidden = false; };
   form.addEventListener('input', dirty);
@@ -640,6 +646,7 @@ function bind() {
   });
   document.addEventListener('change', (e) => { if (e.target.matches?.('[data-es-filter]')) { E.f[e.target.dataset.esFilter] = e.target.value; rerender(); } });
   document.addEventListener('submit', async (e) => {
+    if (e.target.matches?.('[data-oq-rules]')) { e.preventDefault(); await act(() => saveRules(e.target)); toast('Regras do orçamento salvas'); return; }
     if (!e.target.matches?.('[data-es-settings]')) return;
     e.preventDefault();
     const f = e.target.elements;

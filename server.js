@@ -9,6 +9,7 @@ import { openDb } from './db.js';
 import { setupGoogle } from './google.js';
 import { setupAgent } from './agent.js';
 import { setupEsteira } from './esteira.js';
+import { setupOrcamento } from './orcamento.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -401,6 +402,7 @@ async function invoke(method, target, user, body) {
 }
 // ---------- esteira de demandas MK9 360 ----------
 const esteira = setupEsteira({ db, route, broadcast, now, uid, HttpError, readJson, publicUrl });
+setupOrcamento({ db, route, core: esteira.core, now, uid, HttpError, readJson, readBody, publicUrl, clientIp, uploadDir: UPLOAD_DIR, maxUpload: MAX_UPLOAD });
 const agent = setupAgent({ db, route, invoke, now, HttpError, readJson, publicUrl, extraTools: esteira.tools });
 
 route('PATCH', '/api/me', async ({ req, user }) => {
@@ -1019,6 +1021,9 @@ const server = http.createServer(async (req, res) => {
   res.gzipOk = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'same-origin');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow'); // sistema interno: fora dos buscadores
+  // Página pública do aceite do orçamento: /aceite/TOKEN
+  if (url.pathname.startsWith('/aceite/')) return serveStatic(req, res, '/aceite.html');
   if (!url.pathname.startsWith('/api/')) return serveStatic(req, res, url.pathname);
   try {
     // Agentes (Muse etc.) entram com token pessoal, e só nas rotas feitas para eles.

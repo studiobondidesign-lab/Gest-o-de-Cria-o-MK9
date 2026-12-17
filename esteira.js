@@ -90,6 +90,9 @@ export function setupEsteira({ db, route, broadcast, now, uid, HttpError, readJs
   const tx = (fn) => { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
   const changed = (id) => broadcast({ type: 'esteira', demand_id: id });
 
+  // Ganchos para os módulos seguintes (orçamento, aceite): travas de etapa, dados extras da ficha e da configuração
+  const gates = [], detailExtras = [], cfgExtras = [], cleanups = [];
+
   // ---------- configurações ----------
   const setting = (k, d) => db.prepare('SELECT value FROM settings WHERE key = ?').get(k)?.value ?? d;
   const setSetting = (k, v) => db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, String(v));
@@ -190,9 +193,10 @@ export function setupEsteira({ db, route, broadcast, now, uid, HttpError, readJs
     const row = db.prepare(`${SELECT} WHERE d.id = ? OR d.code = ?`).get(ref, String(ref).trim());
     return row ? hydrate([row])[0] : missing();
   };
-  function detail(ref) {
+  function detail(ref, user = null) {
     const d = getDemand(ref);
     d.events = db.prepare('SELECT * FROM demand_events WHERE demand_id = ? ORDER BY created_at DESC LIMIT 300').all(d.id).map((e) => ({ ...e, data: JSON.parse(e.data || '{}') }));
+    for (const fn of detailExtras) Object.assign(d, fn(d, user));
     return d;
   }
 
@@ -261,6 +265,7 @@ export function setupEsteira({ db, route, broadcast, now, uid, HttpError, readJs
   }
 
   function gateError(d, leaving) {
+    for (const fn of gates) { const err = fn(d, leaving); if (err) return err; }
     if (leaving === 'pedido' && !d.description.trim()) return 'Para sair de Pedido, a demanda precisa de uma descrição do que foi pedido.';
     if (d.sector === 'producao' && leaving === 'cadastro' && d.needs_visit === null) return 'Para sair de Cadastro, marque se a demanda precisa de visita técnica.';
     return null;
@@ -317,6 +322,7 @@ export function setupEsteira({ db, route, broadcast, now, uid, HttpError, readJs
     sectors: SECTORS, ufs: UFS, base_uf: baseUf(), alert_days: alertDays(), today: brToday(),
     clients: clients().map((c) => clientRow(c, user)),
     notes: db.prepare('SELECT * FROM mural_notes ORDER BY created_at DESC LIMIT 200').all(),
+    ...Object.assign({}, ...cfgExtras.map((fn) => fn(user))),
   }));
   route('PATCH', '/api/esteira/settings', async ({ req, user }) => {
     if (!isAdmin(user)) throw new HttpError(403, 'Só um administrador altera as configurações da esteira');
@@ -345,7 +351,7 @@ export function setupEsteira({ db, route, broadcast, now, uid, HttpError, readJs
   }
   route('GET', '/api/demands', ({ url }) => listDemands(Object.fromEntries(url.searchParams)));
   route('POST', '/api/demands', async ({ req, user }) => createDemand(user, await readJson(req)));
-  route('GET', '/api/demands/:id', ({ params }) => detail(params.id));
+  route('GET', '/api/demands/:id', ({ params, user }) => detail(params.id, user));
 
   route('PATCH', '/api/demands/:id', async ({ req, params, user }) => {
     const d = getDemand(params.id);
@@ -367,7 +373,7 @@ export function setupEsteira({ db, route, broadcast, now, uid, HttpError, readJs
         if ((d.deadlines[stage] || null) !== (due || null)) dls.push([stage, due || null]);
       }
     }
-    if (!Object.keys(diff).length && !dls.length) return detail(d.id);
+    if (!Object.keys(diff).length && !dls.length) return detail(d.id, user);
     tx(() => {
       const keys = Object.keys(diff);
       if (keys.length) db.prepare(`UPDATE demands SET ${keys.map((k) => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`).run(...keys.map((k) => diff[k].to), now(), d.id);
@@ -384,7 +390,7 @@ export function setupEsteira({ db, route, broadcast, now, uid, HttpError, readJs
         log(d.id, user.id, 'fields', { changes: shown });
       }
     });
-    const out = detail(d.id);
+    const out = detail(d.id, user);
     if (diff.owner_id?.to) notify([diff.owner_id.to], user.id, out, 'demand_assigned', `colocou você como responsável pela demanda ${label(out)}`);
     changed(d.id);
     return out;
@@ -393,7 +399,7 @@ export function setupEsteira({ db, route, broadcast, now, uid, HttpError, readJs
   route('POST', '/api/demands/:id/move', async ({ req, params, user }) => {
     const b = await readJson(req);
     moveDemand(user, params.id, b.to, b.reason);
-    return detail(params.id);
+    return detail(params.id, user);
   });
   function rejectDemand(user, ref, reason) {
     const d = getDemand(ref);
@@ -417,8 +423,8 @@ export function setupEsteira({ db, route, broadcast, now, uid, HttpError, readJs
     changed(d.id);
     return getDemand(d.id);
   }
-  route('POST', '/api/demands/:id/reject', async ({ req, params, user }) => { rejectDemand(user, params.id, (await readJson(req)).reason); return detail(params.id); });
-  route('POST', '/api/demands/:id/reopen', ({ params, user }) => { reopenDemand(user, params.id); return detail(params.id); });
+  route('POST', '/api/demands/:id/reject', async ({ req, params, user }) => { rejectDemand(user, params.id, (await readJson(req)).reason); return detail(params.id, user); });
+  route('POST', '/api/demands/:id/reopen', ({ params, user }) => { reopenDemand(user, params.id); return detail(params.id, user); });
   route('POST', '/api/demands/:id/notes', async ({ req, params, user }) => {
     const d = getDemand(params.id);
     const text = str((await readJson(req)).text, 2000) || bad('Escreva a anotação');
@@ -426,13 +432,14 @@ export function setupEsteira({ db, route, broadcast, now, uid, HttpError, readJs
     db.prepare('UPDATE demands SET updated_at = ? WHERE id = ?').run(now(), d.id);
     notify([d.owner_id], user.id, d, 'demand_note', `anotou na demanda ${label(d)}: ${text.slice(0, 120)}`);
     changed(d.id);
-    return detail(d.id);
+    return detail(d.id, user);
   });
   // Exclusão é restrita: só administrador, e o histórico some junto. O normal é concluir ou mandar para Não aprovados.
   route('DELETE', '/api/demands/:id', ({ params, user }) => {
     if (!isAdmin(user)) throw new HttpError(403, 'Só um administrador exclui demandas');
     const d = getDemand(params.id);
     tx(() => {
+      for (const fn of cleanups) fn(d.id);
       for (const t of ['demand_deadlines', 'demand_events', 'demand_alerts']) db.prepare(`DELETE FROM ${t} WHERE demand_id = ?`).run(d.id);
       db.prepare('DELETE FROM notifications WHERE demand_id = ?').run(d.id);
       db.prepare('DELETE FROM demands WHERE id = ?').run(d.id);
@@ -615,5 +622,6 @@ export function setupEsteira({ db, route, broadcast, now, uid, HttpError, readJs
       run: () => clients().filter((c) => c.active).map((c) => ({ id: c.id, name: c.name })) },
   ];
 
-  return { tools, runAlerts };
+  const core = { gates, detailExtras, cfgExtras, cleanups, getDemand, detail, log, notify, changed, setting, setSetting, isAdmin, tx, moveDemand, stageName, stageIdx, label, str, bad, isDate, brToday, addDays, brDate };
+  return { tools, runAlerts, core };
 }

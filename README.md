@@ -100,3 +100,20 @@ As cores, fontes, espaçamentos e raios estão em `public/css/tokens.css`. Para 
 ## Backup
 
 Copie a pasta `DATA_DIR` (arquivo `mk9.db` e pasta `uploads/`).
+
+## Orçamento e aceite (MK9 360, fase 2)
+
+Na ficha da demanda, a seção **Orçamento** guarda os itens, as cotações de cada fornecedor e a cotação vencedora.
+
+- Preço do item = custo do fornecedor ÷ (1 − taxa do cliente) × (1 + gordura). Frete e deslocamento são linhas à parte, repassadas só com a taxa.
+- O combinado é ter três cotações por item. Com menos, o sistema pede a justificativa.
+- O orçamento vai para aprovação interna. Acima do limite, ou marcado como dúvida, só um administrador aprova.
+- Aprovado, a demanda segue para Aprovação do cliente e o time gera o **link de aceite** (`/aceite/TOKEN`). O cliente vê itens, valores, escopo e os arquivos do tipo Mockup, e pode aceitar, pedir ajuste ou recusar. Ele nunca vê custo, fornecedor, taxa ou gordura.
+- O aceite registra nome, cargo, e-mail, data e hora, endereço de rede, navegador e a impressão digital (SHA-256) do conteúdo aceito. O comprovante abre pela ficha e pode ser salvo em PDF.
+- Cada revisão é uma versão nova. As anteriores ficam guardadas.
+- Regras (taxa padrão, gordura, limite, validade, quem aprova, quem vê margem) ficam em **Modelos e clientes**, só para administradores.
+
+Para confirmar o e-mail do cliente com um código de 6 dígitos, configure um serviço de envio com as variáveis `RESEND_API_KEY` e `MAIL_FROM`. Sem elas o aceite funciona, mas o e-mail fica apenas informado.
+
+O site inteiro responde com `X-Robots-Tag: noindex, nofollow` e `robots.txt` bloqueando buscadores.
+
