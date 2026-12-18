@@ -20,7 +20,7 @@ services:
       - key: ALLOWED_EMAIL_DOMAIN
         sync: false
       - key: PUBLIC_URL
-        value: https://mk9-tarefas.onrender.com
+        value: https://360.mk9trade.com
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: GOOGLE_CLIENT_SECRET

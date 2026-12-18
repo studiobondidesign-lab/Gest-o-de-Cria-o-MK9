@@ -78,7 +78,7 @@ export function setupOrcamento({ db, route, core, now, uid, HttpError, readJson,
   };
   core.cfgExtras.push((user) => ({
     quote_rules: isAdmin(user) ? rules() : { validity_days: rules().validity_days, enforce_gates: rules().enforce_gates },
-    can_approve: isApprover(user), sees_margin: seesMargin(user), mailer: !!mailer(), file_kinds: FILE_KINDS, extra_kinds: EXTRA_KINDS,
+    public_url: (process.env.PUBLIC_URL || '').replace(/\/$/, ''), can_approve: isApprover(user), sees_margin: seesMargin(user), mailer: !!mailer(), file_kinds: FILE_KINDS, extra_kinds: EXTRA_KINDS,
   }));
   route('PATCH', '/api/esteira/quote-rules', async ({ req, user }) => {
     if (!isAdmin(user)) forbid('Só a direção altera as regras do orçamento');
