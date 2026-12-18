@@ -91,7 +91,7 @@ export function setupEsteira({ db, route, broadcast, now, uid, HttpError, readJs
   const changed = (id) => broadcast({ type: 'esteira', demand_id: id });
 
   // Ganchos para os módulos seguintes (orçamento, aceite): travas de etapa, dados extras da ficha e da configuração
-  const gates = [], detailExtras = [], cfgExtras = [], cleanups = [];
+  const gates = [], detailExtras = [], cfgExtras = [], cleanups = [], onLog = [];
 
   // ---------- configurações ----------
   const setting = (k, d) => db.prepare('SELECT value FROM settings WHERE key = ?').get(k)?.value ?? d;
@@ -163,6 +163,7 @@ export function setupEsteira({ db, route, broadcast, now, uid, HttpError, readJs
   }
   function log(demandId, userId, type, data = {}) {
     db.prepare('INSERT INTO demand_events (id, demand_id, user_id, type, data, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(uid(), demandId, userId, type, JSON.stringify(data), now());
+    for (const fn of onLog) { try { fn(demandId, type, data, userId); } catch (e) { console.error('[esteira] onLog', e); } }
   }
   function notify(userIds, actorId, d, type, text) {
     const stmt = db.prepare('INSERT INTO notifications (id, user_id, actor_id, task_id, demand_id, type, text, read, created_at) VALUES (?, ?, ?, NULL, ?, ?, ?, 0, ?)');
@@ -622,6 +623,6 @@ export function setupEsteira({ db, route, broadcast, now, uid, HttpError, readJs
       run: () => clients().filter((c) => c.active).map((c) => ({ id: c.id, name: c.name })) },
   ];
 
-  const core = { gates, detailExtras, cfgExtras, cleanups, onAccepted: [], getDemand, detail, log, notify, changed, setting, setSetting, isAdmin, tx, moveDemand, stageName, stageIdx, label, str, bad, isDate, brToday, addDays, brDate };
+  const core = { gates, detailExtras, cfgExtras, cleanups, onLog, onAccepted: [], getDemand, detail, log, notify, changed, setting, setSetting, isAdmin, tx, moveDemand, stageName, stageIdx, label, str, bad, isDate, brToday, addDays, brDate };
   return { tools, runAlerts, core };
 }
