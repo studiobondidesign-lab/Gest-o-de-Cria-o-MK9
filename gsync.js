@@ -4,8 +4,9 @@
 //   e todo arquivo anexado na ficha sobe para a subpasta do tipo dele.
 // - O aceite do cliente vira um PDF guardado na pasta de orçamento da demanda.
 // - As planilhas existentes recebem as linhas automaticamente (CONTROLE 360°: Cronograma; PRODUÇÃO 360º: demandas em
-//   andamento, orçamentos e a aba de faturamento). As colunas são achadas pelo nome do cabeçalho, nunca pela posição,
-//   e nenhuma célula com fórmula é sobrescrita.
+//   andamento, orçamentos, a aba de faturamento e as Solicitações de pagamento; Prioridade de pagamentos; Logística;
+//   Programação de Eventos, em blocos por demanda). As colunas são achadas pelo nome do cabeçalho (só a Prioridade de
+//   pagamentos, que não tem nome em todas as colunas, usa posição fixa), e nenhuma célula com fórmula é sobrescrita.
 // - Tudo passa por uma fila guardada no banco: se o Google falhar, tenta de novo com espera crescente, e o que ficou
 //   pendente aparece para o administrador.
 import crypto from 'node:crypto';
@@ -53,9 +54,19 @@ const EVENT_JOBS = {
   rejected: ['controle', 'andamento', 'orcamento'], reopened: ['controle', 'andamento', 'orcamento'], done: ['controle', 'andamento'],
   quote_sent: ['orcamento', 'controle', 'andamento'], quote_unsent: ['orcamento'], quote_returned: ['orcamento'],
   quote_accepted: ['orcamento', 'producao', 'proof', 'files', 'controle', 'andamento'],
-  file: ['files'], evidence: ['files'], payment_requested: ['files'], payment_paid: ['files'],
+  file: ['files'], evidence: ['files'],
+  payment_requested: ['files', 'pagamentos', 'programacao'], payment_paid: ['files', 'pagamentos', 'programacao'],
+  payment_unpaid: ['pagamentos', 'programacao'], payment_removed: ['pagamentos', 'programacao'],
+  items_seeded: ['programacao'], item_added: ['programacao'], item_status: ['programacao'], item_removed: ['programacao'],
+  logistics_added: ['logistica', 'programacao'], logistics_done: ['logistica', 'programacao'], logistics_reopened: ['logistica', 'programacao'],
+  logistics_removed: ['logistica', 'programacao'],
 };
-const ORDER = ['folder', 'files', 'proof', 'controle', 'andamento', 'orcamento', 'producao'];
+for (const k of ['fields', 'quote_accepted']) EVENT_JOBS[k].push('programacao', 'logistica');
+EVENT_JOBS.quote_accepted.push('pagamentos');
+const ORDER = ['folder', 'files', 'proof', 'controle', 'andamento', 'orcamento', 'producao', 'pagamentos', 'logistica', 'programacao'];
+const ALL_KINDS = ORDER;
+// Planilhas ligadas (configuração gsync_<chave>)
+const SHEET_KEYS = ['controle', 'producao', 'programacao', 'pagamentos', 'logistica'];
 
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w%]+/g, ' ').trim().toUpperCase();
 const colLetter = (i) => { let s = ''; for (i += 1; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
@@ -87,6 +98,9 @@ export function setupGsync({ db, route, core, now, uid, HttpError, readJson, pub
   const cfg = () => ({
     on: setting('gsync_on', '0') === '1',
     root: setting('gsync_root', ''), controle: setting('gsync_controle', ''), producao: setting('gsync_producao', ''),
+    programacao: setting('gsync_programacao', ''), pagamentos: setting('gsync_pagamentos', ''), logistica: setting('gsync_logistica', ''),
+    tab_solicitacoes: setting('gsync_tab_solicitacoes', 'Solicitações'),
+    tab_logistica: setting('gsync_tab_logistica', '{ano}'),
     tab_cronograma: setting('gsync_tab_cronograma', 'Cronograma'),
     tab_andamento: setting('gsync_tab_andamento', 'DEMANDAS EM ANDAMENTO {ano}'),
     tab_orcamentos: setting('gsync_tab_orcamentos', 'ORÇAMENTOS '),
@@ -284,7 +298,7 @@ ${hashOk ? 'Conferida: o orçamento guardado no sistema é idêntico ao que foi 
     return { title: tab, ...t };
   }
   async function headers(sheet, tab, row = 1) {
-    const k = `${sheet}|${tab}`;
+    const k = `${sheet}|${tab}|${row}`;
     let h = headCache.get(k);
     if (!fresh(h, 10 * 60_000)) {
       const r = await g('GET', `${SHEETS}/spreadsheets/${sheet}/values/${encodeURIComponent(`${q1(tab)}!${row}:${row}`)}`);
@@ -296,7 +310,14 @@ ${hashOk ? 'Conferida: o orçamento guardado no sistema é idêntico ao que foi 
     }
     return h;
   }
-  const findCol = (h, names) => { for (const n of [].concat(names)) { const i = h.heads.get(norm(n)); if (i !== undefined) return i; } return undefined; };
+  const findCol = (h, names, fixed) => {
+    names = [].concat(names);
+    for (const n of names) if (fixed && fixed[n] !== undefined) return fixed[n];
+    for (const n of names) { const i = h.heads.get(norm(n)); if (i !== undefined) return i; }
+    // Cabeçalho com texto extra (ex.: "COD DE IDENTIFICAÇÃO DO ORÇAMENTO* (como na planilha)"): aceita o começo igual
+    for (const n of names) { const w = norm(n); if (w.length < 4) continue; for (const [k, i] of h.heads) if (k.startsWith(w + ' ')) return i; }
+    return undefined;
+  };
   // Lista da validação (menu suspenso) da coluna, se houver
   async function allowedList(sheet, tab, col, row) {
     const k = `${sheet}|${tab}|${col}`;
@@ -325,14 +346,19 @@ ${hashOk ? 'Conferida: o orçamento guardado no sistema é idêntico ao que foi 
   }
 
   // Grava (ou atualiza) a linha da demanda numa aba. spec.values devolve { cabeçalho: valor | [candidatos] }.
+  // spec.headerRow: linha do cabeçalho (padrão 1). spec.fixed: { nome: índice da coluna } para colunas sem nome.
+  // spec.anchors: nomes das colunas que dizem onde termina a lista (padrão: chave e CLIENTE).
+  // Se logo abaixo da última linha preenchida houver algo (ex.: totais), a linha nova é inserida dentro da lista.
   async function upsertRow(d, target, spec) {
     const info = await tabInfo(spec.sheet, spec.tab);
     const tab = info.title;
-    const h = await headers(spec.sheet, tab);
-    if (!h.heads.size) throw new Error(`A aba "${tab}" está sem cabeçalho na linha 1`);
-    const keyCol = findCol(h, spec.key.header);
+    const hr = spec.headerRow || 1, first = hr + 1;
+    const h = await headers(spec.sheet, tab, hr);
+    if (!h.heads.size && !spec.fixed) throw new Error(`A aba "${tab}" está sem cabeçalho na linha ${hr}`);
+    const col = (names) => findCol(h, names, spec.fixed);
+    const keyCol = col(spec.key.header);
     if (keyCol === undefined) throw new Error(`A aba "${tab}" não tem a coluna ${[].concat(spec.key.header)[0]}`);
-    const lastCol = Math.max(...h.heads.values());
+    const lastCol = Math.max(0, ...h.heads.values(), ...Object.values(spec.fixed || {}));
     const saved = db.prepare('SELECT * FROM gsync_rows WHERE demand_id = ? AND target = ?').get(d.id, target);
     let row = null, create = false;
     if (saved && saved.sheet === spec.sheet && saved.tab === tab) {
@@ -340,27 +366,35 @@ ${hashOk ? 'Conferida: o orçamento guardado no sistema é idêntico ao que foi 
       if (spec.key.test(String(cur[keyCol] ?? ''))) row = saved.row;
     }
     if (!row) {
-      const col = await columnValues(spec.sheet, tab, keyCol, 2);
-      const i = col.findIndex((v) => spec.key.test(String(v)));
-      if (i >= 0) row = i + 2;
+      const vals = await columnValues(spec.sheet, tab, keyCol, first);
+      const i = vals.findIndex((v) => spec.key.test(String(v)));
+      if (i >= 0) row = i + first;
     }
-    if (!row && spec.updateOnly) return;
+    if (!row && spec.updateOnly) return null;
     if (!row) {
       create = true;
-      // Próxima linha vazia depois da última preenchida (pela coluna-chave e pela coluna de cliente)
-      const anchors = [keyCol, findCol(h, ['CLIENTE'])].filter((x) => x !== undefined);
-      let last = 1;
-      for (const c of anchors) { const vals = await columnValues(spec.sheet, tab, c, 2); for (let i = vals.length - 1; i >= 0; i--) if (String(vals[i]).trim()) { last = Math.max(last, i + 2); break; } }
+      const range = (c0, c1, r) => ({ sheetId: info.gid, startRowIndex: r - 1, endRowIndex: r, startColumnIndex: c0, endColumnIndex: c1 });
+      // Próxima linha vazia depois da última preenchida
+      const anchors = (spec.anchors ? spec.anchors.map(col) : [keyCol, col(['CLIENTE'])]).filter((x) => x !== undefined);
+      let last = hr;
+      for (const c of anchors) { const vals = await columnValues(spec.sheet, tab, c, first); for (let i = vals.length - 1; i >= 0; i--) if (String(vals[i]).trim()) { last = Math.max(last, i + first); break; } }
       row = last + 1;
-      if (row > info.rows) {
+      const below = row <= info.rows ? await readRow(spec.sheet, tab, row, lastCol) : [];
+      if (last > hr && below.some((v) => String(v).trim() && !String(v).startsWith('='))) {
+        // Há totais (ou outra coisa) logo depois da lista: insere uma linha dentro da lista, antes da última,
+        // para as fórmulas de soma que vão até ela continuarem pegando a linha nova
+        row = last;
+        await g('POST', `${SHEETS}/spreadsheets/${spec.sheet}:batchUpdate`, { body: { requests: [{ insertDimension: { range: { sheetId: info.gid, dimension: 'ROWS', startIndex: row - 1, endIndex: row }, inheritFromBefore: row - 1 > hr } }] } });
+        info.rows += 1; metaCache.delete(spec.sheet);
+        db.prepare('UPDATE gsync_rows SET row = row + 1 WHERE sheet = ? AND tab = ? AND row >= ?').run(spec.sheet, tab, row);
+      } else if (row > info.rows) {
         await g('POST', `${SHEETS}/spreadsheets/${spec.sheet}:batchUpdate`, { body: { requests: [{ appendDimension: { sheetId: info.gid, dimension: 'ROWS', length: 50 } }] } });
         info.rows += 50; metaCache.delete(spec.sheet);
       }
       // Linha nova sem fórmulas e formato: copia da linha de cima (fórmulas só onde a de cima tem fórmula)
-      if (row > 2) {
+      if (row > first) {
         const above = await readRow(spec.sheet, tab, row - 1, lastCol);
         const here = await readRow(spec.sheet, tab, row, lastCol);
-        const range = (c0, c1, r) => ({ sheetId: info.gid, startRowIndex: r - 1, endRowIndex: r, startColumnIndex: c0, endColumnIndex: c1 });
         const reqs = [];
         if (!here.some((v) => String(v).startsWith('='))) {
           reqs.push({ copyPaste: { source: range(0, lastCol + 1, row - 1), destination: range(0, lastCol + 1, row), pasteType: 'PASTE_FORMAT' } });
@@ -374,17 +408,17 @@ ${hashOk ? 'Conferida: o orçamento guardado no sistema é idêntico ao que foi 
     const data = [];
     for (const [head, val] of Object.entries(values)) {
       if (val === undefined || val === null) continue;
-      const col = findCol(h, head.split('|'));
-      if (col === undefined) continue;
+      const c = col(head.split('|'));
+      if (c === undefined) continue;
       if (!create && spec.createOnly?.includes(head)) continue;
-      if (String(cur[col] ?? '').startsWith('=')) continue; // nunca sobrescreve fórmula
+      if (String(cur[c] ?? '').startsWith('=')) continue; // nunca sobrescreve fórmula
       let v = val;
       if (Array.isArray(val)) {
-        const list = await allowedList(spec.sheet, tab, col, row);
-        if (list) { const hit = val.map((x) => list.find((o) => norm(o) === norm(x))).find(Boolean); if (hit === undefined) continue; v = hit; } else v = val[0];
+        const list = await allowedList(spec.sheet, tab, c, row);
+        if (list) { const hit = val.map((x) => list.find((o) => norm(o) === norm(x))).find((x) => x !== undefined); if (hit === undefined) continue; v = hit; } else v = val[0];
       }
-      if (!create && String(cur[col] ?? '') === String(v)) continue;
-      data.push({ range: `${q1(tab)}!${colLetter(col)}${row}`, values: [[v]] });
+      if (!create && String(cur[c] ?? '') === String(v)) continue;
+      data.push({ range: `${q1(tab)}!${colLetter(c)}${row}`, values: [[v]] });
     }
     if (data.length) await g('POST', `${SHEETS}/spreadsheets/${spec.sheet}/values:batchUpdate`, { body: { valueInputOption: 'USER_ENTERED', data } });
     db.prepare('INSERT OR REPLACE INTO gsync_rows (demand_id, target, sheet, tab, row) VALUES (?, ?, ?, ?, ?)').run(d.id, target, spec.sheet, tab, row);
@@ -482,7 +516,240 @@ ${hashOk ? 'Conferida: o orçamento guardado no sistema é idêntico ao que foi 
     }
   }
 
-  const HANDLERS = { folder: ensureFolder, files: syncFiles, proof: syncProof, controle: syncControle, andamento: syncAndamento, orcamento: syncOrcamento, producao: syncProducao };
+  // ---------- pagamentos: Solicitações (PRODUÇÃO 360º) e Prioridade de pagamentos ----------
+  const r2 = (n) => Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
+  const PAY_LABEL = { boleto: 'BOLETO', pix: 'PIX', cartao: 'CARTÃO', link: 'LINK DE PAGAMENTO', transferencia: 'TRANSFERÊNCIA' };
+  const stamp = (iso) => new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }).replace(',', '');
+  const spDay = (iso) => stamp(iso).slice(0, 10);
+  const mark = (id) => `MK9 360 #${id.slice(0, 8)}`;
+  const driveFileUrl = (fileId) => { if (!fileId) return undefined; const r = db.prepare('SELECT drive_id FROM gsync_files WHERE ref = ?').get('file:' + fileId); return r ? fileUrl(r.drive_id) : undefined; };
+  const userName = (id) => (id ? db.prepare('SELECT name FROM users WHERE id = ?').get(id)?.name || '' : '');
+  // Colunas da Prioridade de pagamentos (aba do mês): várias não têm nome no cabeçalho, então a posição é fixa
+  const PRIO = { DATA: 0, PEDIDO: 1, PRAZO: 2, FORNECEDOR: 3, LINHA: 4, VALOR: 5, SERVICO: 6, STATUS: 7, DADOS: 11, OBS: 13, COMPROVANTE: 14 };
+  const PAID = ['PAGO'], OPEN = ['PENDENTE', 'AGUARDANDO PAGAMENTO', 'A PAGAR', 'EM ABERTO'], CANCEL = ['CANCELADO', 'CANCELADA'];
+
+  async function syncPagamentos(d) {
+    const c = cfg();
+    if (!c.producao && !c.pagamentos) return;
+    const pays = db.prepare(`SELECT p.*, s.name supplier, s.pay_info, i.description item FROM payments p LEFT JOIN suppliers s ON s.id = p.supplier_id
+      LEFT JOIN demand_items i ON i.id = p.item_id WHERE p.demand_id = ? ORDER BY p.created_at`).all(d.id);
+    for (const p of pays) {
+      const total = r2(p.amount + p.adjust), paid = p.status === 'pago', mk = mark(p.id);
+      const dados = [PAY_LABEL[p.method] || p.method, p.pay_info].filter(Boolean).join(' · ');
+      const what = p.item || p.note || d.title;
+      let linha;
+      if (c.producao) {
+        const res = await upsertRow(d, 'pay:' + p.id, { sheet: c.producao, tab: c.tab_solicitacoes, headerRow: 2, key: { header: ['PEDIDO'], test: (v) => v.includes(mk) },
+          createOnly: ['Carimbo de data/hora'],
+          values: async () => ({ 'Carimbo de data/hora': stamp(p.created_at), 'RESPONSÁVEL': userName(p.requested_by) || undefined,
+            'COD DE IDENTIFICAÇÃO DO ORÇAMENTO|CODIGO DO ORCAMENTO': d.sheet_row || d.code, 'DATA DA SOLICITAÇÃO': spDay(p.created_at), PRAZO: [br(p.due_date)],
+            'VALOR SOLICITADO': total, RECEBEDOR: p.supplier || '', 'DADOS DE PAGAMENTO': dados, MATERIAL: what, UF: d.uf, CLIENTE: d.client_name,
+            SOLICITANTE: d.requester || undefined, 'DATA DE PAGAMENTO': paid ? br(p.paid_at) : '', 'VALOR PAGO': paid ? total : '',
+            'STATUS DE PAGAMENTO|STATUS': paid ? PAID : OPEN, BOLETO: driveFileUrl(p.bill_file), PEDIDO: `${mk} · ${d.sheet_row || d.code}` }) });
+        linha = res?.row;
+      }
+      if (c.pagamentos) {
+        await upsertRow(d, 'prio:' + p.id, { sheet: c.pagamentos, tab: MONTHS[Number(spDay(p.created_at).slice(3, 5)) - 1], headerRow: 2, fixed: PRIO, anchors: ['DATA'],
+          key: { header: 'OBS', test: (v) => v.includes(mk) },
+          values: async () => ({ DATA: spDay(p.created_at), PRAZO: br(p.due_date), FORNECEDOR: p.supplier || '', LINHA: linha, VALOR: total,
+            SERVICO: `${what} (${d.client_name} ${d.uf})`, STATUS: paid ? PAID : OPEN, DADOS: dados,
+            OBS: `${mk} · ${d.sheet_row || d.code}${p.note && p.note !== what ? ' · ' + p.note : ''}`, COMPROVANTE: driveFileUrl(p.receipt_file) }) });
+      }
+    }
+    // Pedido apagado no sistema: a linha fica (histórico), marcada como cancelada
+    const live = new Set(pays.map((p) => p.id));
+    for (const r of db.prepare("SELECT * FROM gsync_rows WHERE demand_id = ? AND (target LIKE 'pay:%' OR target LIKE 'prio:%')").all(d.id)) {
+      const id = r.target.slice(r.target.indexOf(':') + 1);
+      if (live.has(id)) continue;
+      const mk = mark(id);
+      if (r.target.startsWith('pay:') && c.producao) await upsertRow(d, r.target, { sheet: c.producao, tab: r.tab, headerRow: 2, updateOnly: true, key: { header: ['PEDIDO'], test: (v) => v.includes(mk) },
+        values: async () => ({ 'STATUS DE PAGAMENTO|STATUS': CANCEL, PEDIDO: `${mk} · pedido removido no sistema` }) });
+      if (r.target.startsWith('prio:') && c.pagamentos) await upsertRow(d, r.target, { sheet: c.pagamentos, tab: r.tab, headerRow: 2, fixed: PRIO, updateOnly: true, key: { header: 'OBS', test: (v) => v.includes(mk) },
+        values: async () => ({ STATUS: CANCEL, OBS: `${mk} · pedido removido no sistema` }) });
+      db.prepare('DELETE FROM gsync_rows WHERE demand_id = ? AND target = ?').run(d.id, r.target);
+    }
+  }
+
+  // ---------- Logística MK9: uma linha por entrega ou recolha ----------
+  const LOG_MODE = { equipe: 'EQUIPE MK9', parceiro: 'PARCEIRO', transportadora: 'TRANSPORTADORA' };
+  async function logTab(sheet, year) {
+    const c = cfg();
+    try { return (await tabInfo(sheet, c.tab_logistica.replace('{ano}', year))).title; }
+    catch { const all = [...(await tabsOf(sheet, true)).tabs.keys()]; if (!all.length) throw new Error('A planilha de logística não tem abas'); return all[all.length - 1]; }
+  }
+  async function syncLogistica(d) {
+    const c = cfg();
+    if (!c.logistica) return;
+    const rows = db.prepare('SELECT * FROM logistics WHERE demand_id = ? ORDER BY created_at').all(d.id);
+    for (const l of rows) {
+      const mk = mark(l.id);
+      const tab = await logTab(c.logistica, (l.date || l.created_at).slice(0, 4));
+      await upsertRow(d, 'log:' + l.id, { sheet: c.logistica, tab, headerRow: 2, key: { header: ['PRODUTO'], test: (v) => v.includes(mk) },
+        values: async () => ({ DATA: br(l.date) || '', CLIENTE: d.client_name, SOLICITANTE: d.requester || undefined, PRODUTO: `${l.material || d.title} · ${mk}`,
+          'MECÂNICA/DINÂMICA DA AÇÃO|MECANICA': [l.kind === 'recolha' ? 'RECOLHA' : 'ENTREGA'], LOJA: d.place || undefined, LOCAL: d.city || undefined, UF: d.uf,
+          'ENDEREÇO': l.place || '', PROMOTOR: userName(l.owner_id) || LOG_MODE[l.mode] || '', VALOR: r2(l.daily + l.km * l.km_rate) || '' }) });
+    }
+    const live = new Set(rows.map((l) => l.id));
+    for (const r of db.prepare("SELECT * FROM gsync_rows WHERE demand_id = ? AND target LIKE 'log:%'").all(d.id)) {
+      const id = r.target.slice(4);
+      if (live.has(id)) continue;
+      const mk = mark(id);
+      await upsertRow(d, r.target, { sheet: c.logistica, tab: r.tab, headerRow: 2, updateOnly: true, key: { header: ['PRODUTO'], test: (v) => v.includes(mk) },
+        values: async ({ cur, h }) => { const p = String(cur[findCol(h, ['PRODUTO'])] ?? ''); return { PRODUTO: p.startsWith('CANCELADO') ? p : `CANCELADO NO SISTEMA - ${p}`, VALOR: 0 }; } });
+      db.prepare('DELETE FROM gsync_rows WHERE demand_id = ? AND target = ?').run(d.id, r.target);
+    }
+  }
+
+  // ---------- Programação de Eventos: um bloco por demanda aprovada, na aba "MÊS ANO" da aprovação ----------
+  // Bloco = título "ORC_TÍTULO - UF/NNN_producao", linha LOCAL / DATA/HORÁRIO / VALOR, cabeçalho, itens e TOTAL GASTO.
+  // O bloco novo copia o formato (cores, mesclagens, menus) do último bloco da aba; os itens vêm da demanda.
+  const MES = MONTHS.map((m) => m.toUpperCase());
+  const monthKey = (title) => { const m = norm(title).match(/^([A-Z]+) (\d{4})$/); if (!m) return null; const i = MES.findIndex((x) => norm(x) === m[1]); return i < 0 ? null : Number(m[2]) * 12 + i; };
+  const ITEM_SIT = { pendente: ['PENDENTE', 'AGUARDANDO', 'EM ANDAMENTO'], producao: ['EM PRODUÇÃO', 'EM ANDAMENTO', 'PRODUÇÃO'], concluido: ['CONCLUÍDA', 'CONCLUÍDO'], cancelado: ['CANCELADA', 'CANCELADO'] };
+  const PC = 10; // colunas A..J
+  async function grid(sheet, tab) {
+    const r = await g('GET', `${SHEETS}/spreadsheets/${sheet}/values/${encodeURIComponent(`${q1(tab)}!A1:J`)}`);
+    return (r.values || []).map((row) => Array.from({ length: PC }, (_, i) => String(row[i] ?? '')));
+  }
+  // Acha os blocos de uma aba (linhas em base 1)
+  function blocks(rows) {
+    const out = [];
+    for (let i = 0; i + 2 < rows.length; i++) {
+      if (!norm(rows[i + 1][0]).startsWith('LOCAL') || !norm(rows[i + 2][0]).startsWith('DESCRICAO')) continue;
+      let tot = -1;
+      for (let j = i + 3; j < rows.length; j++) { if (norm(rows[j][5]).startsWith('TOTAL GASTO')) { tot = j; break; } if (norm(rows[j][0]).startsWith('LOCAL')) break; }
+      if (tot < 0) continue;
+      out.push({ title: i + 1, local: i + 2, header: i + 3, tot: tot + 1, text: rows[i].join(' ') });
+      i = tot;
+    }
+    return out;
+  }
+  async function syncProgramacao(d) {
+    const c = cfg();
+    if (!c.programacao) return;
+    const q = quotesOf(d).find((x) => x.status === 'accepted');
+    if (!q) return;
+    const sheet = c.programacao;
+    const acc = JSON.parse(q.acceptance || '{}');
+    const day = spDay(acc.at || q.answered_at || now()); // dd/mm/aaaa
+    const want = `${MES[Number(day.slice(3, 5)) - 1]} ${day.slice(6, 10)}`;
+    const tokens = [d.code, d.sheet_row].filter(Boolean);
+    const meta = await tabsOf(sheet, true);
+    const titles = [...meta.tabs.keys()];
+    const wantTitle = titles.find((t) => norm(t) === norm(want));
+    const saved = db.prepare("SELECT * FROM gsync_rows WHERE demand_id = ? AND target = 'prog'").get(d.id);
+    // 1) o bloco já existe? (na aba guardada ou na do mês)
+    let tab = null, rows = null, blk = null;
+    for (const t of [...new Set([saved?.tab, wantTitle].filter((x) => x && meta.tabs.has(x)))]) {
+      const r = await grid(sheet, t);
+      const b = blocks(r).find((x) => tokens.some((k) => x.text.includes(k)));
+      if (b) { tab = t; rows = r; blk = b; break; }
+    }
+    // 2) linhas do bloco: itens da demanda e, em seguida, entregas e recolhas
+    const items = db.prepare('SELECT i.*, s.name supplier, s.contact, s.phone FROM demand_items i LEFT JOIN suppliers s ON s.id = i.supplier_id WHERE i.demand_id = ? ORDER BY i.position').all(d.id);
+    const pays = db.prepare('SELECT * FROM payments WHERE demand_id = ?').all(d.id);
+    const paySit = (itemId) => {
+      const ps = pays.filter((p) => p.item_id === itemId);
+      if (!ps.length) return '';
+      if (ps.every((p) => p.status === 'pago')) return PAID;
+      const p = ps.find((x) => x.status !== 'pago');
+      return [PAY_LABEL[p.method] || 'PENDENTE', 'PENDENTE', 'A PAGAR'];
+    };
+    const logs = db.prepare('SELECT * FROM logistics WHERE demand_id = ? ORDER BY created_at').all(d.id);
+    const lines = [
+      ...items.map((i) => [i.description, i.quantity, [i.uf || d.uf], ITEM_SIT[i.status] || '', i.supplier || '', [i.contact, i.phone].filter(Boolean).join(' · '),
+        i.quantity ? r2(i.cost / i.quantity) : '', r2(i.cost), paySit(i.id), i.due_date ? `Prazo ${br(i.due_date)}` : '']),
+      ...logs.map((l) => [`${l.kind === 'recolha' ? 'RECOLHA' : 'ENVIO DE MATERIAL'}: ${l.material || d.title}${l.place ? ' · ' + l.place : ''}`, 1, [d.uf],
+        l.status === 'feito' ? ITEM_SIT.concluido : ITEM_SIT.pendente, userName(l.owner_id) || LOG_MODE[l.mode] || '', '', '', r2(l.daily + l.km * l.km_rate) || '', '',
+        l.date ? `Data ${br(l.date)}` : '']),
+    ];
+    const n = Math.max(4, lines.length);
+    const batch = (requests) => g('POST', `${SHEETS}/spreadsheets/${sheet}:batchUpdate`, { body: { requests } });
+    const rng = (gid, r0, r1, c0 = 0, c1 = PC) => ({ sheetId: gid, startRowIndex: r0 - 1, endRowIndex: r1, startColumnIndex: c0, endColumnIndex: c1 });
+    if (!blk) {
+      // 3) bloco novo: na aba do mês (criada copiando a do mês mais recente, se faltar), depois do último bloco
+      const months = titles.map((t) => ({ t, k: monthKey(t) })).filter((x) => x.k !== null).sort((a, b) => b.k - a.k);
+      let tplTab = null, tplRows = null, tplBlk = null;
+      if (wantTitle) { const r = await grid(sheet, wantTitle); const bs = blocks(r); if (bs.length) { tplTab = wantTitle; tplRows = r; tplBlk = bs[bs.length - 1]; } }
+      for (const m of months) {
+        if (tplBlk) break;
+        const r = await grid(sheet, m.t); const bs = blocks(r);
+        if (bs.length) { tplTab = m.t; tplRows = r; tplBlk = bs[bs.length - 1]; }
+      }
+      if (!tplBlk) throw new Error('A Programação de Eventos não tem nenhum bloco de demanda para copiar o formato');
+      tab = wantTitle;
+      if (!tab) {
+        // Aba do mês nova: duplica a do mês mais recente (larguras e cabeçalho da página) e apaga os blocos
+        const src = meta.tabs.get(months[0]?.t || tplTab);
+        const dup = await batch([{ duplicateSheet: { sourceSheetId: src.gid, insertSheetIndex: titles.indexOf(months[0]?.t || tplTab) + 1, newSheetName: want } }]);
+        const gid = dup.replies[0].duplicateSheet.properties.sheetId;
+        const srcRows = await grid(sheet, want);
+        const first = blocks(srcRows)[0]?.title || srcRows.length + 1;
+        const total = dup.replies[0].duplicateSheet.properties.gridProperties?.rowCount || src.rows;
+        if (first <= total) {
+          await batch([{ unmergeCells: { range: rng(gid, first, total, 0, src.cols) } },
+            { updateCells: { range: rng(gid, first, total, 0, src.cols), fields: 'userEnteredValue,userEnteredFormat,dataValidation' } }]);
+        }
+        metaCache.delete(sheet);
+        tab = want;
+      }
+      const info = await tabInfo(sheet, tab);
+      rows = tab === tplTab ? tplRows : await grid(sheet, tab);
+      let start = rows.length + 1;
+      while (start > 1 && !rows[start - 2].some((v) => v.trim())) start--;
+      // ninguém escreveu nada depois do último bloco: começa logo abaixo dele
+      const tpl = (await tabInfo(sheet, tplTab)).gid;
+      const end = start + 3 + n;
+      if (end > info.rows) await batch([{ appendDimension: { sheetId: info.gid, dimension: 'ROWS', length: end - info.rows + 20 } }]);
+      await batch([
+        { unmergeCells: { range: rng(info.gid, start, end) } },
+        { copyPaste: { source: rng(tpl, tplBlk.title, tplBlk.header), destination: rng(info.gid, start, start + 2), pasteType: 'PASTE_NORMAL' } },
+        { copyPaste: { source: rng(tpl, tplBlk.header + 1, tplBlk.header + 1), destination: rng(info.gid, start + 3, start + 2 + n), pasteType: 'PASTE_NORMAL' } },
+        { copyPaste: { source: rng(tpl, tplBlk.tot, tplBlk.tot), destination: rng(info.gid, end, end), pasteType: 'PASTE_NORMAL' } },
+      ]);
+      metaCache.delete(sheet);
+      blk = { title: start, local: start + 1, header: start + 2, tot: end };
+    } else if (blk.tot - blk.header - 1 < n) {
+      // 4) bloco existente com menos linhas que itens: insere linhas antes do TOTAL GASTO, no formato da linha de item
+      const info = await tabInfo(sheet, tab);
+      const add = n - (blk.tot - blk.header - 1);
+      await batch([
+        { insertDimension: { range: { sheetId: info.gid, dimension: 'ROWS', startIndex: blk.tot - 1, endIndex: blk.tot - 1 + add }, inheritFromBefore: true } },
+        { copyPaste: { source: rng(info.gid, blk.header + 1, blk.header + 1), destination: rng(info.gid, blk.tot, blk.tot + add - 1), pasteType: 'PASTE_NORMAL' } },
+      ]);
+      metaCache.delete(sheet);
+      blk = { ...blk, tot: blk.tot + add };
+      db.prepare("UPDATE gsync_rows SET row = row + ? WHERE sheet = ? AND tab = ? AND target = 'prog' AND row > ? AND demand_id <> ?").run(add, sheet, tab, blk.title, d.id);
+    }
+    // 5) valores: título, local/data/valor, itens (linhas que sobram ficam em branco) e a soma
+    const first = blk.header + 1, last = blk.tot - 1;
+    const data = [];
+    const put = (r, ci, v) => data.push({ range: `${q1(tab)}!${colLetter(ci)}${r}`, values: [[v]] });
+    put(blk.title, 1, `ORC_${String(d.title).toUpperCase()} - ${d.uf}/${d.sheet_row || d.code}`);
+    put(blk.local, 0, `LOCAL: ${[d.place, d.city].filter(Boolean).join(', ').toUpperCase()}`);
+    put(blk.local, 3, `DATA/HORÁRIO: ${br(d.execution_date) || 'a definir'}`);
+    put(blk.local, 7, `VALOR: ${brl(q.total)}`);
+    const dv = new Map();
+    for (let r = first; r <= last; r++) {
+      const line = lines[r - first] || Array(PC).fill('');
+      for (let ci = 0; ci < PC; ci++) {
+        let v = line[ci];
+        if (Array.isArray(v)) {
+          if (!dv.has(ci)) dv.set(ci, await allowedList(sheet, tab, ci, first));
+          const list = dv.get(ci);
+          v = list ? (v.map((x) => list.find((o) => norm(o) === norm(x))).find((x) => x !== undefined) ?? '') : v[0];
+        }
+        put(r, ci, v ?? '');
+      }
+    }
+    put(blk.tot, 5, 'TOTAL GASTO:');
+    put(blk.tot, 7, `=SUM(H${first}:H${last})`);
+    await g('POST', `${SHEETS}/spreadsheets/${sheet}/values:batchUpdate`, { body: { valueInputOption: 'USER_ENTERED', data } });
+    db.prepare('INSERT OR REPLACE INTO gsync_rows (demand_id, target, sheet, tab, row) VALUES (?, ?, ?, ?, ?)').run(d.id, 'prog', sheet, tab, blk.title);
+  }
+
+  const HANDLERS = { folder: ensureFolder, files: syncFiles, proof: syncProof, controle: syncControle, andamento: syncAndamento, orcamento: syncOrcamento, producao: syncProducao,
+    pagamentos: syncPagamentos, logistica: syncLogistica, programacao: syncProgramacao };
 
   // ---------- fila ----------
   function enqueue(demandId, kinds, delay = 0) {
@@ -503,6 +770,12 @@ ${hashOk ? 'Conferida: o orçamento guardado no sistema é idêntico ao que foi 
     if (!c.on || !account() || account().last_error?.startsWith('O Google recusou')) return;
     running = true;
     try {
+      // Mudanças sem evento (custo de item, fornecedor, dados de pagamento, logística): a demanda foi tocada,
+      // então refaz as planilhas que dependem desses detalhes
+      const swept = setting('gsync_swept', '');
+      const mark = new Date(Date.now() - 2000).toISOString();
+      if (swept) for (const r of db.prepare('SELECT id FROM demands WHERE updated_at > ? AND updated_at <= ?').all(swept, mark)) enqueue(r.id, ['pagamentos', 'logistica', 'programacao'], 0);
+      setSetting('gsync_swept', mark);
       const jobs = db.prepare('SELECT * FROM gsync_jobs WHERE next_at <= ? ORDER BY created_at LIMIT 60').all(Date.now());
       jobs.sort((a, b) => (a.demand_id === b.demand_id ? ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) : 0));
       for (const j of jobs) {
@@ -535,6 +808,7 @@ ${hashOk ? 'Conferida: o orçamento guardado no sistema é idêntico ao que foi 
       connected_at: acc?.connected_at || null, ...c, root_url: c.root ? folderUrl(c.root) : null,
       controle_url: c.controle ? `https://docs.google.com/spreadsheets/d/${c.controle}/edit` : null,
       producao_url: c.producao ? `https://docs.google.com/spreadsheets/d/${c.producao}/edit` : null,
+      ...Object.fromEntries(SHEET_KEYS.slice(2).map((k) => [k + '_url', c[k] ? `https://docs.google.com/spreadsheets/d/${c[k]}/edit` : null])),
       pending, errors, synced: { folders: db.prepare('SELECT COUNT(*) n FROM gsync_demand').get().n, files: db.prepare('SELECT COUNT(*) n FROM gsync_files').get().n, rows: db.prepare('SELECT COUNT(*) n FROM gsync_rows').get().n } };
   };
   route('GET', '/api/gsync', ({ user, req }) => { adminOnly(user); if (!process.env.PUBLIC_URL) base = publicUrl(req); return status(); });
@@ -574,7 +848,7 @@ ${hashOk ? 'Conferida: o orçamento guardado no sistema é idêntico ao que foi 
     adminOnly(user);
     const b = await readJson(req);
     const out = {};
-    for (const k of ['root', 'controle', 'producao']) {
+    for (const k of ['root', ...SHEET_KEYS]) {
       if (b[k] === undefined) continue;
       const id = b[k] ? googleId(b[k]) : '';
       if (b[k] && !id) bad(k === 'root' ? 'Cole o link da pasta do Drive' : 'Cole o link da planilha');
@@ -591,7 +865,7 @@ ${hashOk ? 'Conferida: o orçamento guardado no sistema é idêntico ao que foi 
       if (k !== 'root' && id !== setting('gsync_' + k, '')) db.prepare('DELETE FROM gsync_rows WHERE sheet = ?').run(setting('gsync_' + k, ''));
       setSetting('gsync_' + k, id);
     }
-    for (const k of ['tab_cronograma', 'tab_andamento', 'tab_orcamentos', 'tab_producao', 'tab_acoes_ambev', 'tab_acoes']) if (typeof b[k] === 'string' && b[k].trim()) setSetting('gsync_' + k, str(b[k], 100));
+    for (const k of ['tab_cronograma', 'tab_andamento', 'tab_orcamentos', 'tab_producao', 'tab_acoes_ambev', 'tab_acoes', 'tab_solicitacoes', 'tab_logistica']) if (typeof b[k] === 'string' && b[k].trim()) setSetting('gsync_' + k, str(b[k], 100));
     if (Array.isArray(b.subfolders)) { const subs = b.subfolders.map((s) => safeName(s)).filter(Boolean).slice(0, 12); setSetting('gsync_subfolders', JSON.stringify(subs.length ? subs : DEFAULT_SUBFOLDERS)); }
     if (b.on !== undefined) setSetting('gsync_on', b.on ? '1' : '0');
     metaCache.clear(); headCache.clear(); valCache.clear();
@@ -602,7 +876,7 @@ ${hashOk ? 'Conferida: o orçamento guardado no sistema é idêntico ao que foi 
     adminOnly(user);
     const b = await readJson(req);
     const rows = db.prepare(`SELECT id FROM demands ${b.all ? '' : "WHERE status = 'open'"} ORDER BY created_at`).all();
-    for (const r of rows) enqueue(r.id, ['folder', 'files', 'proof', 'controle', 'andamento', 'orcamento', 'producao']);
+    for (const r of rows) enqueue(r.id, ALL_KINDS);
     setTimeout(() => tick().catch(() => {}), 200);
     return { queued: rows.length, ...status() };
   });

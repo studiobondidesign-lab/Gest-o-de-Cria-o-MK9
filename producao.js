@@ -251,6 +251,7 @@ export function setupProducao({ db, route, core, quote, now, uid, HttpError, rea
       if (b.note !== undefined) set('note', str(b.note, 500));
       if (b.bill_file !== undefined) set('bill_file', fileOk(b.bill_file, d.id));
     }
+    touch(d.id);
     return out(d.id, user);
   });
   route('POST', '/api/payments/:id/pay', async ({ req, params, user }) => {
@@ -264,6 +265,7 @@ export function setupProducao({ db, route, core, quote, now, uid, HttpError, rea
     db.prepare("UPDATE payments SET status = 'pago', paid_by = ?, paid_at = ? WHERE id = ?").run(user.id, paidAt, p.id);
     const sup = p.supplier_id ? supplierOf(p.supplier_id).name : '';
     log(d.id, user.id, 'payment_paid', { supplier: sup, amount: r2(p.amount + p.adjust) });
+    touch(d.id);
     notify([p.requested_by], user.id, d, 'payment_paid', `pagou ${fmt(r2(p.amount + p.adjust))} para ${sup}, demanda ${label(d)}`);
     return out(d.id, user);
   });
@@ -273,6 +275,7 @@ export function setupProducao({ db, route, core, quote, now, uid, HttpError, rea
     if (p.status !== 'pago') bad('Este pagamento não está marcado como pago.');
     db.prepare("UPDATE payments SET status = 'pendente', paid_by = NULL, paid_at = NULL WHERE id = ?").run(p.id);
     log(p.demand_id, user.id, 'payment_unpaid', { amount: r2(p.amount + p.adjust) });
+    touch(p.demand_id);
     return out(p.demand_id, user);
   });
   route('DELETE', '/api/payments/:id', ({ params, user }) => {
@@ -281,6 +284,7 @@ export function setupProducao({ db, route, core, quote, now, uid, HttpError, rea
     if (p.requested_by !== user.id && !isAdmin(user)) forbid('Só quem pediu (ou um administrador) remove o pedido de pagamento.');
     db.prepare('DELETE FROM payments WHERE id = ?').run(p.id);
     log(p.demand_id, user.id, 'payment_removed', { amount: p.amount });
+    touch(p.demand_id);
     return out(p.demand_id, user);
   });
   // A fila: pendentes por vencimento (atrasados primeiro, com os dias de atraso) e os pagos mais recentes

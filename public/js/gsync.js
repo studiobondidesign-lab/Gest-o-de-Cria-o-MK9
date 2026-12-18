@@ -1,7 +1,7 @@
 // Ligação com o Google Drive e as planilhas (MK9 360, fase 3). Painel do administrador em Modelos e clientes.
 import { esc, icon, api, toast, fail, confirmDialog, timeAgo } from './ui.js';
 
-const KIND = { folder: 'Pasta', files: 'Arquivos', proof: 'Comprovante do aceite', controle: 'CONTROLE 360°', andamento: 'Demandas em andamento', orcamento: 'Orçamentos', producao: 'Aba de faturamento' };
+const KIND = { folder: 'Pasta', files: 'Arquivos', proof: 'Comprovante do aceite', controle: 'CONTROLE 360°', andamento: 'Demandas em andamento', orcamento: 'Orçamentos', producao: 'Aba de faturamento', pagamentos: 'Pagamentos', logistica: 'Logística', programacao: 'Programação de Eventos' };
 let G = null;
 
 function link(url, text) { return url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>` : ''; }
@@ -23,9 +23,12 @@ function panelHtml(s) {
       <div class="field"><label for="gs-root">Pasta raiz do Drive ${link(s.root_url, 'abrir')}</label><input class="input" id="gs-root" name="root" value="${esc(s.root_url || '')}" placeholder="Cole o link da pasta"></div>
       <div class="field"><label for="gs-ctl">Planilha CONTROLE 360° ${link(s.controle_url, 'abrir')}</label><input class="input" id="gs-ctl" name="controle" value="${esc(s.controle_url || '')}" placeholder="Cole o link da planilha"></div>
       <div class="field"><label for="gs-prd">Planilha PRODUÇÃO 360º ${link(s.producao_url, 'abrir')}</label><input class="input" id="gs-prd" name="producao" value="${esc(s.producao_url || '')}" placeholder="Cole o link da planilha"></div>
+      <div class="field"><label for="gs-prg">Planilha PROGRAMAÇÃO EVENTOS ${link(s.programacao_url, 'abrir')}</label><input class="input" id="gs-prg" name="programacao" value="${esc(s.programacao_url || '')}" placeholder="Cole o link da planilha (convertida para Google Planilhas)"></div>
+      <div class="field"><label for="gs-pag">Planilha de prioridade de pagamentos ${link(s.pagamentos_url, 'abrir')}</label><input class="input" id="gs-pag" name="pagamentos" value="${esc(s.pagamentos_url || '')}" placeholder="Cole o link da planilha (convertida para Google Planilhas)"></div>
+      <div class="field"><label for="gs-log">Planilha LOGÍSTICA MK9 ${link(s.logistica_url, 'abrir')}</label><input class="input" id="gs-log" name="logistica" value="${esc(s.logistica_url || '')}" placeholder="Cole o link da planilha (convertida para Google Planilhas)"></div>
       <details class="gs-more"><summary>Abas e subpastas</summary>
         <div class="gs-grid">
-          ${[['tab_cronograma', 'Aba do CONTROLE'], ['tab_andamento', 'Demandas em andamento ({ano} vira o ano do pedido)'], ['tab_orcamentos', 'Orçamentos'], ['tab_producao', 'Faturamento de Produção'], ['tab_acoes_ambev', 'Faturamento de Ações Ambev'], ['tab_acoes', 'Faturamento de outras Ações']]
+          ${[['tab_cronograma', 'Aba do CONTROLE'], ['tab_andamento', 'Demandas em andamento ({ano} vira o ano do pedido)'], ['tab_orcamentos', 'Orçamentos'], ['tab_producao', 'Faturamento de Produção'], ['tab_acoes_ambev', 'Faturamento de Ações Ambev'], ['tab_acoes', 'Faturamento de outras Ações'], ['tab_solicitacoes', 'Solicitações de pagamento (PRODUÇÃO 360º)'], ['tab_logistica', 'Aba da Logística ({ano} vira o ano da entrega; se não existir, usa a última aba)']]
     .map(([k, l]) => `<div class="field"><label for="gs-${k}">${esc(l)}</label><input class="input input-sm" id="gs-${k}" name="${k}" value="${esc(s[k] || '')}"></div>`).join('')}
         </div>
         <div class="field"><label for="gs-subs">Subpastas de cada demanda (uma por linha)</label><textarea class="textarea" id="gs-subs" name="subfolders" rows="5">${esc((s.subfolders || []).join('\n'))}</textarea></div>
@@ -66,8 +69,8 @@ document.addEventListener('submit', (e) => {
   if (!f) return;
   e.preventDefault();
   const v = Object.fromEntries(new FormData(f));
-  const body = { root: v.root || '', controle: v.controle || '', producao: v.producao || '', on: !!v.on };
-  for (const k of ['tab_cronograma', 'tab_andamento', 'tab_orcamentos', 'tab_producao', 'tab_acoes_ambev', 'tab_acoes']) if (v[k] !== undefined) body[k] = v[k];
+  const body = { root: v.root || '', controle: v.controle || '', producao: v.producao || '', programacao: v.programacao || '', pagamentos: v.pagamentos || '', logistica: v.logistica || '', on: !!v.on };
+  for (const k of ['tab_cronograma', 'tab_andamento', 'tab_orcamentos', 'tab_producao', 'tab_acoes_ambev', 'tab_acoes', 'tab_solicitacoes', 'tab_logistica']) if (v[k] !== undefined) body[k] = v[k];
   if (v.subfolders !== undefined) body.subfolders = String(v.subfolders).split('\n').map((s) => s.trim()).filter(Boolean);
   act(() => api('PATCH', '/api/gsync', body), 'Ligação salva');
 });
