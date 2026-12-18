@@ -57,7 +57,7 @@ function bannerHtml(d, v, cfg) {
     body = `<p>Aprovado por ${esc(first(v.decided_by))} ${timeAgo(v.decided_at)}${v.decision_note ? `: ${esc(v.decision_note)}` : ''}. Válido até ${short(v.valid_until)}.</p>`;
     actions = d.status === 'open' ? `<button class="btn btn-primary btn-sm" data-oq="send" data-id="${v.id}">Gerar link de aceite</button>` : '';
   } else if (v.status === 'sent') {
-    const link = `${location.origin}/aceite/${v.token}`;
+    const link = `${cfg.public_url || location.origin}/aceite/${v.token}`;
     body = `<p>Aguardando o cliente desde ${when(v.sent_at)}. O link vale até ${short(v.valid_until)}.</p>
       <div class="cal-link"><input class="input" readonly value="${esc(link)}" aria-label="Link de aceite"><button class="btn btn-primary" type="button" data-oq="copy-link" data-link="${esc(link)}">Copiar link</button></div>`;
     actions = `<button class="btn btn-ghost btn-sm" data-oq="copy-msg" data-link="${esc(link)}" data-code="${esc(d.code)}" data-until="${short(v.valid_until)}">Copiar mensagem para o cliente</button>
