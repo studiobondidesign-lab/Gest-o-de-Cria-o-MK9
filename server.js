@@ -13,6 +13,7 @@ import { setupOrcamento } from './orcamento.js';
 import { setupProducao } from './producao.js';
 import { setupAcoes } from './acoes.js';
 import { setupPainel } from './painel.js';
+import { setupGsync } from './gsync.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -409,6 +410,7 @@ const quote = setupOrcamento({ db, route, core: esteira.core, now, uid, HttpErro
 const producao = setupProducao({ db, route, core: esteira.core, quote, now, uid, HttpError, readJson });
 const acoes = setupAcoes({ db, route, core: esteira.core, quote, now, uid, HttpError, readJson });
 setupPainel({ db, route, core: esteira.core, quote });
+setupGsync({ db, route, core: esteira.core, now, uid, HttpError, readJson, publicUrl, uploadDir: UPLOAD_DIR });
 const agent = setupAgent({ db, route, invoke, now, HttpError, readJson, publicUrl, extraTools: [...esteira.tools, ...producao.tools, ...acoes.tools] });
 
 route('PATCH', '/api/me', async ({ req, user }) => {

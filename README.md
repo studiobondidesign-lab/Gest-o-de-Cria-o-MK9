@@ -150,3 +150,19 @@ A tela **Painel da operação** (`#/painel`) resume a esteira:
 - **Atrasadas**, com atalho para a ficha, e os últimos seis meses de pedidos e entregas.
 - **Clientes e pessoas**: demandas por cliente e por responsável, mais pagamentos, logística e diárias pendentes.
 - **Vendido, impostos, custos e margem** aparecem só para quem pode ver margem (administradores e aprovadores).
+
+## Drive e planilhas (MK9 360, fase 3)
+
+Ligação de mão única: o sistema é a fonte e alimenta o Google sozinho (`gsync.js`, tela em **Modelos e clientes › Google Drive e planilhas**, só para administradores).
+
+- **Conta da empresa**: um administrador clica em *Conectar conta Google da empresa* e autoriza com a conta dona das planilhas (Drive e Planilhas). Usa as mesmas chaves do Google Agenda (`GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`); no cliente OAuth do Google Cloud inclua também o endereço de retorno `https://360.mk9trade.com/api/gsync/callback` e ative as APIs **Google Drive** e **Google Sheets**. O app no Google Cloud precisa estar "Em produção" (no modo de teste o Google desconecta a cada 7 dias).
+- **Pastas**: raiz escolhida pelo link > Ano > Mês do pedido > Cliente > UF > `NN - Título (código)` com as subpastas configuráveis (padrão 01 Orçamento, 02 Material de produção, 03 Mobiliário, 04 Pagamentos, 05 Evidências). Cada arquivo anexado na ficha sobe para a subpasta do seu tipo (mockup, briefing, visita e cotação em Orçamento; arte em Material de produção; boletos e comprovantes em Pagamentos; evidências em Evidências).
+- **Comprovante do aceite**: quando o cliente aceita, o sistema gera o PDF (itens, total, escopo, nome, cargo, e-mail, data, IP, navegador e a impressão digital SHA-256 conferida) e guarda em 01 Orçamento.
+- **Planilhas** (colunas achadas pelo nome do cabeçalho; células com fórmula nunca são sobrescritas; menus suspensos só recebem valores da lista):
+  - CONTROLE 360° › Cronograma: uma linha por demanda no cadastro (ID = código da demanda), atualizada a cada mudança de etapa, prazo ou status, com o link da pasta.
+  - PRODUÇÃO 360º › DEMANDAS EM ANDAMENTO {ano}: uma linha por pedido, status atualizado.
+  - PRODUÇÃO 360º › ORÇAMENTOS: uma linha quando o orçamento vai para o cliente, status atualizado no aceite ou na recusa.
+  - PRODUÇÃO 360º › 💰PRODUÇÃO💰 (ou 💰AÇÕES AMBEV💰 / 💰AÇÕES DIVERSAS💰): uma linha no aceite com o número seguinte (`NNN_producao`, guardado na demanda), valor, taxa, link do comprovante e da pasta. Faturamento, P.O e valor faturado continuam com o financeiro.
+- **Fila**: tudo passa por `gsync_jobs`. Se o Google falhar, tenta de novo com espera crescente (até 6 h) e os erros aparecem na tela. *Enviar demandas abertas* coloca na fila as demandas que já existiam antes da ligação.
+- Não alimentados (são arquivos .xlsx, que a API de planilhas não edita): PROGRAMAÇÃO EVENTOS e a planilha de prioridade de pagamentos. Convertidas para Planilhas Google, dá para ligar do mesmo jeito.
+- Teste local sem Google: as URLs da API podem ser trocadas por `GDRIVE_API_URL`, `GDRIVE_UPLOAD_URL`, `GSHEETS_API_URL`, `GOOGLE_AUTH_URL` e `GOOGLE_TOKEN_URL` (aponte para um servidor simulado); `GSYNC_TICK_MS` muda o intervalo da fila (padrão 20 s).
