@@ -1032,6 +1032,7 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow'); // sistema interno: fora dos buscadores
   // Página pública do aceite do orçamento: /aceite/TOKEN
   if (url.pathname.startsWith('/aceite/')) return serveStatic(req, res, '/aceite.html');
+  if (url.pathname === '/privacidade' || url.pathname === '/privacidade/') return serveStatic(req, res, '/privacidade.html');
   if (!url.pathname.startsWith('/api/')) return serveStatic(req, res, url.pathname);
   try {
     // Agentes (Muse etc.) entram com token pessoal, e só nas rotas feitas para eles.
