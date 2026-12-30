@@ -5,6 +5,7 @@ import { S, userById, avatar, go } from './app.js';
 import { PAINEL_ROUTES, painelPage, initPainel } from './painel.js';
 import { ACOES_ROUTES, ACOES_EVENTS, acaoFichaHtml, acoesPage, initAcoes } from './acoes.js';
 import { PROD_ROUTES, PROD_EVENTS, prodFichaHtml, prodPage, initProd } from './producao.js';
+import { mountGsync, driveLinkHtml } from './gsync.js';
 import { quoteHtml, filesHtml, bindQuote, QUOTE_EVENTS, rulesHtml, saveRules, brl } from './orcamento.js';
 
 export const ESTEIRA_ROUTES = ['esteira', 'mural', 'hoje', 'modelos', ...PROD_ROUTES, ...ACOES_ROUTES, ...PAINEL_ROUTES];
@@ -261,6 +262,7 @@ function modelosView() {
         <div class="field"><label for="es-days">Avisar com quantos dias de antecedência</label><input class="input" id="es-days" name="alert_days" type="number" min="1" max="15" value="${E.cfg.alert_days}" style="width:120px"></div>
         <button class="btn btn-ghost" type="submit">Salvar</button></form></section>` : ''}
     ${rulesHtml(E.cfg)}
+    ${admin ? `<section class="panel"><div class="panel-head"><div><h2 class="h-card">Google Drive e planilhas</h2><span class="caption muted">Cada demanda ganha sua pasta no Drive, os arquivos da ficha e o comprovante do aceite vão para lá, e as planilhas da equipe são preenchidas sozinhas.</span></div></div><div data-gs-panel><p class="muted" style="margin:0">Carregando…</p></div></section>` : ''}
   </div>`;
 }
 
@@ -287,6 +289,7 @@ export async function renderEsteira(c) {
     return;
   }
   c.innerHTML = r.name === 'mural' ? muralView() : r.name === 'hoje' ? hojeView() : r.name === 'modelos' ? modelosView() : esteiraView(r);
+  if (r.name === 'modelos') mountGsync(c);
   if (keep) { c.scrollTop = scrollY; const b = c.querySelector('.es-board'); if (b && scrollX) b.scrollLeft = scrollX; }
   if (focusQ !== null) { const q = c.querySelector('[data-es-q]'); q?.focus(); q?.setSelectionRange(focusQ, focusQ); }
   syncDemand();
@@ -394,7 +397,7 @@ function fichaHtml(d) {
       ${acaoFichaHtml(d, E.cfg)}
       ${quoteHtml(d, E.cfg)}
       ${prodFichaHtml(d, E.cfg)}
-      ${filesHtml(d, E.cfg)}
+      ${driveLinkHtml(d)}${filesHtml(d, E.cfg)}
     </div>
     <aside class="es-ficha-side"><h3 class="h-card es-sec">Histórico</h3>
       <form data-es-note class="es-note-form"><textarea class="textarea" name="text" rows="2" placeholder="Anotar andamento, combinado com cliente ou fornecedor" aria-label="Anotação"></textarea><button class="btn btn-ghost btn-sm" type="submit">Anotar</button></form>
